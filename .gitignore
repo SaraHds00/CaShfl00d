@@ -57,6 +57,18 @@ compile_commands.json
 *.bak
 *.swp
 
+# Fichiers et dossiers Qt / Qt Creator
+build-*/
+build/
+*.pro.user
+*.pro.user.*
+CMakeLists.txt.user
+CMakeLists.txt.user.*
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+Makefile*
+*.qmake.stash
 # vcpkg
 vcpkg_installed/
 
