@@ -1,4 +1,4 @@
-# Ca$hfl00d
+# CaShfl00d
 
 Application de gestion financière personnelle en **C++** et **Qt** avec base de données intégrée : gestion des comptes (*MTN Mobile Money*, *Épargne*, *Portefeuille*, *Banque*, etc.), suivi mensuel et annuel (sur 12 mois) des transactions, gestion des budgets par catégorie, recherche et filtrage multi-critères, réinitialisation sécurisée, et fonctionnalités bonus retenues (graphiques interactifs et rapports financiers, import/export CSV/JSON/XML, thèmes clair/sombre et personnalisation, transactions récurrentes et échéances).
 
@@ -16,7 +16,7 @@ Le contrat d'interface entre `database/`, `backend/` et `frontend/` (noms de cha
 ## Prérequis
 
 * **Git**
-* **Compilateur C++** compatible avec ton environnement Qt
+* **Compilateur C++** compatible avec votre environnement Qt
 * **Qt** (Qt Widgets, et module de graphiques si utilisé pour les visualisations)
 * **Système de base de données intégrée** choisi par le pôle données et validé avec le backend
 
