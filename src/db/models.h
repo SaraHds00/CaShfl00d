@@ -16,14 +16,14 @@
 #include <QVector>
 
 namespace Ops {
-inline const QString Revenu  = QStringLiteral("revenu");
-inline const QString Depense = QStringLiteral("depense");
+const QString Revenu  = QStringLiteral("revenu");
+const QString Depense = QStringLiteral("depense");
 }
 
 namespace Freq {
-inline const QString Hebdomadaire = QStringLiteral("hebdomadaire");
-inline const QString Mensuelle    = QStringLiteral("mensuelle");
-inline const QString Annuelle     = QStringLiteral("annuelle");
+const QString Hebdomadaire = QStringLiteral("hebdomadaire");
+const QString Mensuelle    = QStringLiteral("mensuelle");
+const QString Annuelle     = QStringLiteral("annuelle");
 }
 
 struct Compte {

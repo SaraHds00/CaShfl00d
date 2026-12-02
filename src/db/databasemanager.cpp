@@ -1,5 +1,8 @@
 #include "databasemanager.h"
 
+#include <algorithm>
+#include <utility>
+
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
@@ -517,7 +520,9 @@ bool DatabaseManager::mettreAJourOrdreComptes(const QList<int> &ids)
         }
         total = q.value(0).toInt();
     }
-    if (ids.size() != total || QSet<int>(ids.begin(), ids.end()).size() != total) {
+    QSet<int> idsUniques;                                   // (constructeur QSet(it,it) absent avant Qt 5.14)
+    for (int id : ids) idsUniques.insert(id);
+    if (ids.size() != total || idsUniques.size() != total) {
         signalerErreur(QStringLiteral("Comptes"),
                        QStringLiteral("La liste d'ordre doit contenir chaque compte exactement une fois."));
         return false;
@@ -550,7 +555,7 @@ bool DatabaseManager::deplacerCompte(int id, bool versLeHaut)
     }
     const int j = versLeHaut ? i - 1 : i + 1;
     if (j < 0 || j >= ids.size()) return true;          // deja en bout de liste : rien a faire
-    ids.swapItemsAt(i, j);
+    std::swap(ids[i], ids[j]);                             // (swapItemsAt absent avant Qt 5.13)
     return mettreAJourOrdreComptes(ids);
 }
 
@@ -855,7 +860,10 @@ QList<Transaction> DatabaseManager::rechercherTransactions(const FiltreTransacti
     // Le mot-cle est applique ici (et non via LIKE) car le LIKE de SQLite ignore
     // la casse uniquement pour l'ASCII : "Epicerie" ne trouverait pas "epicerie".
     // Chaque mot du mot-cle doit apparaitre (description, categorie, compte, montant).
-    const QStringList mots = jetons.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    QStringList mots;                                       // (Qt::SkipEmptyParts absent avant Qt 5.14)
+    const QStringList brut = jetons.split(QLatin1Char(' '));
+    for (const QString &m : brut)
+        if (!m.isEmpty()) mots << m;
     while (q.next()) {
         Transaction t = transactionDepuis(q);
         if (aMotCle) {
