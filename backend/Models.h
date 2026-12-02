@@ -1,7 +1,7 @@
-#ifndef MODELS_H
-#define MODELS_H
-#include<QDate>
-#include<QString>
+#ifndef BACKEND_MODELS_H
+#define BACKEND_MODELS_H
+#include <QDate>
+#include <QString>
 
 enum class TypeCompte {
     MtnMobileMoney,
@@ -17,7 +17,6 @@ enum class TypeTransaction {
 };
 
 enum class FrequenceRecurrence {
-    Quotidienne,
     Hebdomadaire,
     Mensuelle,
     Annuelle
@@ -46,6 +45,12 @@ struct Transaction {
     double montant = 0.0;
     QDate date;
     QString description;
+
+    // Remplis en LECTURE seulement (jointures de la base) : utiles pour le tableau.
+    int recurrenceId = 0;          // > 0 : generee par une recurrence
+    QString compteNom;
+    QString categorieNom;          // vide = sans categorie
+    QString categorieCouleur;
 
     bool estValide() const {
         return compteId > 0 && montant > 0.0 && date.isValid();
@@ -94,4 +99,4 @@ struct RepartitionCategorie {
     double pourcentage = 0.0;
 };
 
-#endif // MODELS_H
+#endif // BACKEND_MODELS_H

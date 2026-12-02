@@ -6,6 +6,8 @@
 
 #include "databasemanager.h"
 
+using namespace Db;
+
 class TstDatabaseManager : public QObject
 {
     Q_OBJECT
@@ -188,6 +190,25 @@ private slots:
         QCOMPARE(db->dernieresTransactions(2).size(), 2);
         QCOMPARE(tous.first().compteNom, QString("Cash"));
         QCOMPARE(tous.first().categorieNom, QString("Nourriture"));
+    }
+
+    void filtreParPlageDeDates()
+    {
+        const int a = compte("A");
+        tx(a, 0, Ops::Depense, 10, QDate(2026, 3, 1));
+        tx(a, 0, Ops::Depense, 20, QDate(2026, 3, 15));
+        tx(a, 0, Ops::Depense, 30, QDate(2026, 3, 31));
+        tx(a, 0, Ops::Revenu,  500, QDate(2026, 4, 2));
+        FiltreTransactions f;
+        f.dateDebut = QDate(2026, 3, 15); f.dateFin = QDate(2026, 3, 31);     // bornes incluses
+        QCOMPARE(db->rechercherTransactions(f).size(), 2);
+        f.dateFin = QDate();                                                  // pas de borne haute
+        QCOMPARE(db->rechercherTransactions(f).size(), 3);
+        QCOMPARE(db->totauxPeriode(QDate(2026, 3, 1), QDate(2026, 3, 31)).depenses, qint64(60));
+        QCOMPARE(db->totauxPeriode(QDate(), QDate()).revenus, qint64(500));   // global
+        const QList<RepartitionCategorie> r = db->repartitionCategories(QDate(2026, 3, 10), QDate(2026, 3, 31));
+        QCOMPARE(r.size(), 1);
+        QCOMPARE(r[0].total, qint64(50));
     }
 
     // ------------------------------------------------------------------ agregats

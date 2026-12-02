@@ -1,157 +1,302 @@
 #include "FinanceController.h"
 
-bool FinanceController::compteExiste(int compteId) const {
-    for (const Compte& c : m_comptes) {
-        if (c.id == compteId) {
-            return true;
-        }
+#include <QtGlobal>
+
+// ============================================================================
+//  Conversions entre les types du backend (Models.h) et ceux de la base
+//  (Db::..., dbmodels.h). Tout est regroupe ici : si un format change, on ne
+//  touche qu'a ce bloc.
+// ============================================================================
+namespace {
+
+// Montants : le backend manipule des double, la base des entiers (1 FCFA).
+qint64 versMontantDb(double montant) { return qRound64(montant); }
+
+QString typeCompteVersTexte(TypeCompte t)
+{
+    switch (t) {
+    case TypeCompte::MtnMobileMoney: return QStringLiteral("Mobile Money");
+    case TypeCompte::Epargne:        return QStringLiteral("Epargne");
+    case TypeCompte::Portefeuille:   return QStringLiteral("Portefeuille");
+    case TypeCompte::Banque:         return QStringLiteral("Banque");
+    case TypeCompte::Autre:          break;
     }
-    return false;
+    return QStringLiteral("Autre");
 }
 
-bool FinanceController::categorieExiste(int categorieId) const {
-    for (const CategorieBudget& cat : m_categories) {
-        if (cat.id == categorieId) {
-            return true;
-        }
+TypeCompte typeCompteDepuisTexte(const QString& texte)
+{
+    if (texte.contains(QStringLiteral("mobile"), Qt::CaseInsensitive)) return TypeCompte::MtnMobileMoney;
+    if (texte.contains(QStringLiteral("pargne"), Qt::CaseInsensitive)) return TypeCompte::Epargne;
+    if (texte.contains(QStringLiteral("portefeuille"), Qt::CaseInsensitive)) return TypeCompte::Portefeuille;
+    if (texte.contains(QStringLiteral("banque"), Qt::CaseInsensitive)) return TypeCompte::Banque;
+    return TypeCompte::Autre;
+}
+
+QString typeOpVersTexte(TypeTransaction t)
+{
+    return t == TypeTransaction::Revenu ? Db::Ops::Revenu : Db::Ops::Depense;
+}
+
+TypeTransaction typeOpDepuisTexte(const QString& texte)
+{
+    return texte == Db::Ops::Revenu ? TypeTransaction::Revenu : TypeTransaction::Depense;
+}
+
+QString frequenceVersTexte(FrequenceRecurrence f)
+{
+    switch (f) {
+    case FrequenceRecurrence::Hebdomadaire: return Db::Freq::Hebdomadaire;
+    case FrequenceRecurrence::Mensuelle:    return Db::Freq::Mensuelle;
+    case FrequenceRecurrence::Annuelle:     return Db::Freq::Annuelle;
     }
-    return false;
+    return Db::Freq::Mensuelle;
 }
 
-QString FinanceController::nomCategorieParId(int categorieId) const {
-    for (const CategorieBudget& cat : m_categories) {
-        if (cat.id == categorieId) {
-            return cat.nom;
-        }
+FrequenceRecurrence frequenceDepuisTexte(const QString& texte)
+{
+    if (texte == Db::Freq::Hebdomadaire) return FrequenceRecurrence::Hebdomadaire;
+    if (texte == Db::Freq::Annuelle)     return FrequenceRecurrence::Annuelle;
+    return FrequenceRecurrence::Mensuelle;
+}
+
+Db::Compte versDb(const Compte& c)
+{
+    Db::Compte r;
+    r.id = c.id;
+    r.nom = c.nom;
+    r.type = typeCompteVersTexte(c.type);
+    r.soldeInitial = versMontantDb(c.soldeInitial);
+    r.ordreAffichage = c.ordreAffichage;
+    return r;
+}
+
+Compte depuisDb(const Db::Compte& c)
+{
+    Compte r;
+    r.id = c.id;
+    r.nom = c.nom;
+    r.type = typeCompteDepuisTexte(c.type);
+    r.soldeInitial = double(c.soldeInitial);
+    r.ordreAffichage = c.ordreAffichage;
+    return r;
+}
+
+Db::Categorie versDb(const CategorieBudget& c)
+{
+    Db::Categorie r;
+    r.id = c.id;
+    r.nom = c.nom;
+    r.codeCouleur = c.codeCouleur;
+    r.plafondMensuel = versMontantDb(c.plafondMensuel);
+    return r;
+}
+
+CategorieBudget depuisDb(const Db::Categorie& c)
+{
+    CategorieBudget r;
+    r.id = c.id;
+    r.nom = c.nom;
+    r.codeCouleur = c.codeCouleur;
+    r.plafondMensuel = double(c.plafondMensuel);
+    return r;
+}
+
+Db::Transaction versDb(const Transaction& t)
+{
+    Db::Transaction r;
+    r.id = t.id;
+    r.compteId = t.compteId;
+    r.categorieId = t.categorieId;
+    r.type = typeOpVersTexte(t.type);
+    r.montant = versMontantDb(t.montant);
+    r.date = t.date;
+    r.description = t.description;
+    return r;
+}
+
+Transaction depuisDb(const Db::Transaction& t)
+{
+    Transaction r;
+    r.id = t.id;
+    r.compteId = t.compteId;
+    r.categorieId = t.categorieId;
+    r.type = typeOpDepuisTexte(t.type);
+    r.montant = double(t.montant);
+    r.date = t.date;
+    r.description = t.description;
+    r.recurrenceId = t.recurrenceId;
+    r.compteNom = t.compteNom;
+    r.categorieNom = t.categorieNom;
+    r.categorieCouleur = t.categorieCouleur;
+    return r;
+}
+
+Db::TransactionRecurrente versDb(const TransactionRecurrente& t)
+{
+    Db::TransactionRecurrente r;
+    r.id = t.id;
+    r.libelle = t.libelle;
+    r.compteId = t.compteId;
+    r.categorieId = t.categorieId;
+    r.type = typeOpVersTexte(t.type);
+    r.montant = versMontantDb(t.montant);
+    r.frequence = frequenceVersTexte(t.frequence);
+    r.prochaineEcheance = t.prochaineEcheance;
+    r.active = t.active;
+    return r;
+}
+
+TransactionRecurrente depuisDb(const Db::TransactionRecurrente& t)
+{
+    TransactionRecurrente r;
+    r.id = t.id;
+    r.libelle = t.libelle;
+    r.compteId = t.compteId;
+    r.categorieId = t.categorieId;
+    r.type = typeOpDepuisTexte(t.type);
+    r.montant = double(t.montant);
+    r.frequence = frequenceDepuisTexte(t.frequence);
+    r.prochaineEcheance = t.prochaineEcheance;
+    r.active = t.active;
+    return r;
+}
+
+BilanPeriode versBilan(const Db::BilanMensuel& b)
+{
+    BilanPeriode r;
+    r.totalRevenus = double(b.revenus);
+    r.totalDepenses = double(b.depenses);
+    r.soldeNet = r.totalRevenus - r.totalDepenses;
+    if (r.soldeNet > 0.0)      r.economies = r.soldeNet;
+    else if (r.soldeNet < 0.0) r.deficit = -r.soldeNet;
+    return r;
+}
+
+} // namespace
+
+// ============================================================================
+//  Construction
+// ============================================================================
+FinanceController::FinanceController(const QString& cheminBase, QObject* parent)
+    : QObject(parent)
+{
+    m_pret = m_db.initialiserBase(cheminBase);
+    if (!m_pret) {
+        emit erreurSurvenue(m_db.derniereErreur());
     }
-    return QStringLiteral("Sans categorie");
 }
 
-double FinanceController::calculerSoldeCompteInterne(int compteId) const {
-    double solde = 0.0;
-    for (const Compte& c : m_comptes) {
-        if (c.id == compteId) {
-            solde = c.soldeInitial;
-            break;
-        }
+bool FinanceController::baseOuverte() const { return m_pret && m_db.estOuverte(); }
+
+QString FinanceController::derniereErreur() const { return m_db.derniereErreur(); }
+
+bool FinanceController::finir(bool succes)
+{
+    if (succes) {
+        emit donneesActualisees();
+    } else {
+        emit erreurSurvenue(m_db.derniereErreur());
     }
-
-    for (const Transaction& t : m_transactions) {
-        if (t.compteId == compteId) {
-            if (t.type == TypeTransaction::Revenu) {
-                solde += t.montant;
-            } else {
-                solde -= t.montant;
-            }
-        }
-    }
-    return solde;
+    return succes;
 }
 
-void FinanceController::ajouterCompte(const Compte& compte) {
-    Compte nouveau = compte;
-    nouveau.id = m_prochainIdCompte++;
-    m_comptes.append(nouveau);
+// ============================================================================
+//  Comptes
+// ============================================================================
+int FinanceController::ajouterCompte(const Compte& compte)
+{
+    const int id = m_db.ajouterCompte(versDb(compte));
+    finir(id > 0);
+    return id > 0 ? id : -1;
 }
 
-bool FinanceController::modifierCompte(const Compte& compte) {
-    for (Compte& c : m_comptes) {
-        if (c.id == compte.id) {
-            c.nom = compte.nom;
-            c.type = compte.type;
-            c.soldeInitial = compte.soldeInitial;
-            c.ordreAffichage = compte.ordreAffichage;
-            return true;
-        }
-    }
-    return false;
+bool FinanceController::modifierCompte(const Compte& compte)
+{
+    return finir(m_db.modifierCompte(versDb(compte)));
 }
 
-bool FinanceController::supprimerCompte(int compteId) {
-    for (int i = 0; i < m_comptes.size(); ++i) {
-        if (m_comptes[i].id == compteId) {
-            m_comptes.remove(i);
-            return true;
-        }
-    }
-    return false;
+bool FinanceController::supprimerCompte(int compteId)
+{
+    return finir(m_db.supprimerCompte(compteId));
 }
 
-QVector<Compte> FinanceController::getComptes() const {
-    return m_comptes;
+int FinanceController::nombreTransactionsCompte(int compteId) const
+{
+    return m_db.nombreTransactionsCompte(compteId);
 }
 
-double FinanceController::calculerSoldeCompte(int compteId) const {
-    return calculerSoldeCompteInterne(compteId);
+bool FinanceController::deplacerCompte(int compteId, bool versLeHaut)
+{
+    return finir(m_db.deplacerCompte(compteId, versLeHaut));
 }
 
-double FinanceController::calculerSoldeTotal() const {
-    double total = 0.0;
-    for (const Compte& c : m_comptes) {
-        total += calculerSoldeCompteInterne(c.id);
-    }
-    return total;
+QVector<Compte> FinanceController::getComptes() const
+{
+    QVector<Compte> res;
+    const QList<Db::Compte> liste = m_db.listerComptes();
+    res.reserve(liste.size());
+    for (const Db::Compte& c : liste) res.append(depuisDb(c));
+    return res;
 }
 
-void FinanceController::ajouterCategorie(const CategorieBudget& categorie) {
-    CategorieBudget nouvelle = categorie;
-    nouvelle.id = m_prochainIdCategorie++;
-    m_categories.append(nouvelle);
+double FinanceController::calculerSoldeCompte(int compteId) const
+{
+    return double(m_db.soldeActuel(compteId));
 }
 
-bool FinanceController::modifierCategorie(const CategorieBudget& categorie) {
-    for (CategorieBudget& cat : m_categories) {
-        if (cat.id == categorie.id) {
-            cat.nom = categorie.nom;
-            cat.codeCouleur = categorie.codeCouleur;
-            cat.plafondMensuel = categorie.plafondMensuel;
-            return true;
-        }
-    }
-    return false;
+double FinanceController::calculerSoldeTotal() const
+{
+    return double(m_db.patrimoineTotal());
 }
 
-bool FinanceController::supprimerCategorie(int categorieId) {
-    for (int i = 0; i < m_categories.size(); ++i) {
-        if (m_categories[i].id == categorieId) {
-            m_categories.remove(i);
-            return true;
-        }
-    }
-    return false;
+// ============================================================================
+//  Categories et budgets
+// ============================================================================
+int FinanceController::ajouterCategorie(const CategorieBudget& categorie)
+{
+    const int id = m_db.ajouterCategorie(versDb(categorie));
+    finir(id > 0);
+    return id > 0 ? id : -1;
 }
 
-QVector<CategorieBudget> FinanceController::getCategories() const {
-    return m_categories;
+bool FinanceController::modifierCategorie(const CategorieBudget& categorie)
+{
+    return finir(m_db.modifierCategorie(versDb(categorie)));
 }
 
-QVector<EtatBudget> FinanceController::calculerEtatsBudgetsMois(int annee, int mois) const {
+bool FinanceController::supprimerCategorie(int categorieId)
+{
+    return finir(m_db.supprimerCategorie(categorieId));
+}
+
+QVector<CategorieBudget> FinanceController::getCategories() const
+{
+    QVector<CategorieBudget> res;
+    const QList<Db::Categorie> liste = m_db.listerCategories();
+    res.reserve(liste.size());
+    for (const Db::Categorie& c : liste) res.append(depuisDb(c));
+    return res;
+}
+
+QVector<EtatBudget> FinanceController::calculerEtatsBudgetsMois(int annee, int mois) const
+{
     QVector<EtatBudget> etats;
-    etats.reserve(m_categories.size());
+    const QList<Db::Categorie> categories = m_db.listerCategories();
+    etats.reserve(categories.size());
 
-    for (const CategorieBudget& cat : m_categories) {
-        double depensesMois = 0.0;
-        for (const Transaction& t : m_transactions) {
-            if (t.type == TypeTransaction::Depense &&
-                t.categorieId == cat.id &&
-                t.date.isValid() &&
-                t.date.year() == annee &&
-                t.date.month() == mois) {
-                depensesMois += t.montant;
-            }
-        }
-
+    for (const Db::Categorie& cat : categories) {
         EtatBudget etat;
         etat.categorieId = cat.id;
         etat.nomCategorie = cat.nom;
-        etat.plafondMensuel = cat.plafondMensuel;
-        etat.depensesMois = depensesMois;
+        etat.plafondMensuel = double(cat.plafondMensuel);
+        etat.depensesMois = double(m_db.depensesCategorieMois(cat.id, annee, mois));
 
-        if (cat.plafondMensuel > 0.0) {
-            etat.tauxConsommation = (depensesMois / cat.plafondMensuel) * 100.0;
+        if (cat.plafondMensuel > 0) {
+            etat.tauxConsommation = (etat.depensesMois / etat.plafondMensuel) * 100.0;
             if (etat.tauxConsommation > 100.0) {
                 etat.statut = QStringLiteral("depasse");
-            } else if (etat.tauxConsommation >= 80.0) {
+            } else if (etat.tauxConsommation >= 85.0) {      // seuil de la feuille de route : 85 %
                 etat.statut = QStringLiteral("alerte");
             } else {
                 etat.statut = QStringLiteral("normal");
@@ -160,79 +305,48 @@ QVector<EtatBudget> FinanceController::calculerEtatsBudgetsMois(int annee, int m
             etat.tauxConsommation = 0.0;
             etat.statut = QStringLiteral("normal");
         }
-
         etats.append(etat);
     }
-
     return etats;
 }
 
-bool FinanceController::ajouterTransaction(const Transaction& transaction, QString* messageErreur) {
+// ============================================================================
+//  Transactions
+// ============================================================================
+bool FinanceController::ajouterTransaction(const Transaction& transaction, QString* messageErreur)
+{
     if (!transaction.estValide()) {
         if (messageErreur) {
             *messageErreur = QStringLiteral("Transaction invalide : verifiez le compte, le montant et la date.");
         }
         return false;
     }
-
-    if (!compteExiste(transaction.compteId)) {
-        if (messageErreur) {
-            *messageErreur = QStringLiteral("Le compte selectionne n'existe pas.");
-        }
-        return false;
-    }
-
-    Transaction nouvelle = transaction;
-    nouvelle.id = m_prochainIdTransaction++;
-    m_transactions.append(nouvelle);
-    return true;
+    const bool ok = m_db.ajouterTransaction(versDb(transaction)) > 0;
+    if (!ok && messageErreur) *messageErreur = m_db.derniereErreur();
+    return finir(ok);
 }
 
-bool FinanceController::modifierTransaction(const Transaction& transaction, QString* messageErreur) {
+bool FinanceController::modifierTransaction(const Transaction& transaction, QString* messageErreur)
+{
     if (!transaction.estValide()) {
         if (messageErreur) {
             *messageErreur = QStringLiteral("Transaction invalide : verifiez le compte, le montant et la date.");
         }
         return false;
     }
-
-    if (!compteExiste(transaction.compteId)) {
-        if (messageErreur) {
-            *messageErreur = QStringLiteral("Le compte selectionne n'existe pas.");
-        }
-        return false;
-    }
-
-    for (Transaction& t : m_transactions) {
-        if (t.id == transaction.id) {
-            t.compteId = transaction.compteId;
-            t.categorieId = transaction.categorieId;
-            t.type = transaction.type;
-            t.montant = transaction.montant;
-            t.date = transaction.date;
-            t.description = transaction.description;
-            return true;
-        }
-    }
-
-    if (messageErreur) {
-        *messageErreur = QStringLiteral("Transaction introuvable.");
-    }
-    return false;
+    const bool ok = m_db.modifierTransaction(versDb(transaction));
+    if (!ok && messageErreur) *messageErreur = m_db.derniereErreur();
+    return finir(ok);
 }
 
-bool FinanceController::supprimerTransaction(int transactionId) {
-    for (int i = 0; i < m_transactions.size(); ++i) {
-        if (m_transactions[i].id == transactionId) {
-            m_transactions.remove(i);
-            return true;
-        }
-    }
-    return false;
+bool FinanceController::supprimerTransaction(int transactionId)
+{
+    return finir(m_db.supprimerTransaction(transactionId));
 }
 
-QVector<Transaction> FinanceController::getTransactions() const {
-    return m_transactions;
+QVector<Transaction> FinanceController::getTransactions() const
+{
+    return filtrerTransactions();
 }
 
 QVector<Transaction> FinanceController::filtrerTransactions(
@@ -242,243 +356,144 @@ QVector<Transaction> FinanceController::filtrerTransactions(
     TypeTransaction type,
     const QDate& dateDebut,
     const QDate& dateFin,
-    const QString& texteRecherche) const {
-    QVector<Transaction> resultats;
-    const QString motif = texteRecherche.trimmed();
+    const QString& texteRecherche) const
+{
+    Db::FiltreTransactions f;
+    f.compteId = compteId >= 0 ? compteId : 0;                   // base : 0 = tous les comptes
+    // Backend : -1 = toutes, 0 = "sans categorie".  Base : 0 = toutes, -1 = "sans categorie".
+    f.categorieId = categorieId < 0 ? 0 : (categorieId == 0 ? -1 : categorieId);
+    if (filtrerType) f.typeOp = typeOpVersTexte(type);
+    f.dateDebut = dateDebut;
+    f.dateFin = dateFin;
+    f.motCle = texteRecherche;                                   // insensible a la casse et aux accents
 
-    for (const Transaction& t : m_transactions) {
-        if (compteId >= 0 && t.compteId != compteId) {
-            continue;
-        }
-        if (categorieId >= 0 && t.categorieId != categorieId) {
-            continue;
-        }
-        if (filtrerType && t.type != type) {
-            continue;
-        }
-        if (dateDebut.isValid() && (!t.date.isValid() || t.date < dateDebut)) {
-            continue;
-        }
-        if (dateFin.isValid() && (!t.date.isValid() || t.date > dateFin)) {
-            continue;
-        }
-        if (!motif.isEmpty() && !t.description.contains(motif, Qt::CaseInsensitive)) {
-            continue;
-        }
-
-        resultats.append(t);
-    }
-
-    return resultats;
+    QVector<Transaction> res;
+    const QList<Db::Transaction> liste = m_db.rechercherTransactions(f);
+    res.reserve(liste.size());
+    for (const Db::Transaction& t : liste) res.append(depuisDb(t));
+    return res;
 }
 
-BilanPeriode FinanceController::calculerBilanMois(int annee, int mois) const {
-    BilanPeriode bilan;
-    for (const Transaction& t : m_transactions) {
-        if (t.date.isValid() && t.date.year() == annee && t.date.month() == mois) {
-            if (t.type == TypeTransaction::Revenu) {
-                bilan.totalRevenus += t.montant;
-            } else {
-                bilan.totalDepenses += t.montant;
-            }
-        }
-    }
-
-    bilan.soldeNet = bilan.totalRevenus - bilan.totalDepenses;
-    if (bilan.soldeNet > 0.0) {
-        bilan.economies = bilan.soldeNet;
-    } else if (bilan.soldeNet < 0.0) {
-        bilan.deficit = -bilan.soldeNet;
-    }
-    return bilan;
+// ============================================================================
+//  Bilans
+// ============================================================================
+BilanPeriode FinanceController::calculerBilanMois(int annee, int mois) const
+{
+    return versBilan(m_db.totauxPeriode(annee, mois));
 }
 
-BilanPeriode FinanceController::calculerBilanAnnee(int annee) const {
-    BilanPeriode bilan;
-    for (const Transaction& t : m_transactions) {
-        if (t.date.isValid() && t.date.year() == annee) {
-            if (t.type == TypeTransaction::Revenu) {
-                bilan.totalRevenus += t.montant;
-            } else {
-                bilan.totalDepenses += t.montant;
-            }
-        }
-    }
-
-    bilan.soldeNet = bilan.totalRevenus - bilan.totalDepenses;
-    if (bilan.soldeNet > 0.0) {
-        bilan.economies = bilan.soldeNet;
-    } else if (bilan.soldeNet < 0.0) {
-        bilan.deficit = -bilan.soldeNet;
-    }
-    return bilan;
+BilanPeriode FinanceController::calculerBilanAnnee(int annee) const
+{
+    return versBilan(m_db.totauxPeriode(annee, 0));
 }
 
-BilanPeriode FinanceController::calculerBilanGlobal() const {
-    BilanPeriode bilan;
-    for (const Transaction& t : m_transactions) {
-        if (t.type == TypeTransaction::Revenu) {
-            bilan.totalRevenus += t.montant;
-        } else {
-            bilan.totalDepenses += t.montant;
-        }
-    }
-
-    bilan.soldeNet = bilan.totalRevenus - bilan.totalDepenses;
-    if (bilan.soldeNet > 0.0) {
-        bilan.economies = bilan.soldeNet;
-    } else if (bilan.soldeNet < 0.0) {
-        bilan.deficit = -bilan.soldeNet;
-    }
-    return bilan;
+BilanPeriode FinanceController::calculerBilanGlobal() const
+{
+    return versBilan(m_db.totauxPeriode(QDate(), QDate()));
 }
 
-QDate FinanceController::dateEcheanceSuivante(const QDate& dateActuelle, FrequenceRecurrence frequence) {
-    if (!dateActuelle.isValid()) {
-        return QDate();
-    }
-
-    switch (frequence) {
-    case FrequenceRecurrence::Quotidienne:
-        return dateActuelle.addDays(1);
-    case FrequenceRecurrence::Hebdomadaire:
-        return dateActuelle.addDays(7);
-    case FrequenceRecurrence::Mensuelle:
-        return dateActuelle.addMonths(1);
-    case FrequenceRecurrence::Annuelle:
-        return dateActuelle.addYears(1);
-    }
-
-    return dateActuelle.addMonths(1);
+QVector<BilanPeriode> FinanceController::calculerBilanAnnuelParMois(int annee) const
+{
+    QVector<BilanPeriode> res;
+    const QVector<Db::BilanMensuel> mois = m_db.bilanAnnuel(annee);
+    res.reserve(mois.size());
+    for (const Db::BilanMensuel& b : mois) res.append(versBilan(b));
+    return res;
 }
 
-bool FinanceController::ajouterTransactionRecurrente(const TransactionRecurrente& recurrence, QString* messageErreur) {
-    if (recurrence.montant <= 0.0) {
+// ============================================================================
+//  Recurrences
+// ============================================================================
+bool FinanceController::ajouterTransactionRecurrente(const TransactionRecurrente& recurrence, QString* messageErreur)
+{
+    if (!recurrence.estValide()) {
         if (messageErreur) {
-            *messageErreur = QStringLiteral("Le montant de la recurrence doit etre strictement positif.");
+            *messageErreur = QStringLiteral("Recurrence invalide : verifiez le libelle, le compte, le montant et la date.");
         }
         return false;
     }
-
-    if (!recurrence.prochaineEcheance.isValid()) {
-        if (messageErreur) {
-            *messageErreur = QStringLiteral("La date de prochaine echeance est invalide.");
-        }
-        return false;
-    }
-
-    if (!compteExiste(recurrence.compteId)) {
-        if (messageErreur) {
-            *messageErreur = QStringLiteral("Le compte associe a la recurrence n'existe pas.");
-        }
-        return false;
-    }
-
-    TransactionRecurrente nouvelle = recurrence;
-    nouvelle.id = m_prochainIdRecurrence++;
-    m_recurrences.append(nouvelle);
-    return true;
+    const bool ok = m_db.ajouterRecurrence(versDb(recurrence)) > 0;
+    if (!ok && messageErreur) *messageErreur = m_db.derniereErreur();
+    return finir(ok);
 }
 
-bool FinanceController::activerTransactionRecurrente(int recurrenceId, bool active) {
-    for (TransactionRecurrente& rec : m_recurrences) {
-        if (rec.id == recurrenceId) {
-            rec.active = active;
-            return true;
+bool FinanceController::activerTransactionRecurrente(int recurrenceId, bool active)
+{
+    const QList<Db::TransactionRecurrente> liste = m_db.listerRecurrences();
+    for (Db::TransactionRecurrente r : liste) {
+        if (r.id == recurrenceId) {
+            r.active = active;
+            return finir(m_db.modifierRecurrence(r));
         }
     }
     return false;
 }
 
-QVector<TransactionRecurrente> FinanceController::getTransactionsRecurrentes() const {
-    return m_recurrences;
+QVector<TransactionRecurrente> FinanceController::getTransactionsRecurrentes() const
+{
+    QVector<TransactionRecurrente> res;
+    const QList<Db::TransactionRecurrente> liste = m_db.listerRecurrences();
+    res.reserve(liste.size());
+    for (const Db::TransactionRecurrente& r : liste) res.append(depuisDb(r));
+    return res;
 }
 
-int FinanceController::traiterEcheancesDues(const QDate& dateReference) {
-    if (!dateReference.isValid()) {
-        return 0;
+int FinanceController::traiterEcheancesDues(const QDate& dateReference)
+{
+    const int n = m_db.genererEcheancesDues(dateReference);
+    if (n > 0) {
+        emit donneesActualisees();
+    } else if (n < 0) {
+        emit erreurSurvenue(m_db.derniereErreur());
     }
-
-    int nombreGenerees = 0;
-
-    for (TransactionRecurrente& rec : m_recurrences) {
-        if (!rec.active || !rec.prochaineEcheance.isValid() || !compteExiste(rec.compteId)) {
-            continue;
-        }
-
-        while (rec.prochaineEcheance <= dateReference) {
-            Transaction t;
-            t.id = m_prochainIdTransaction++;
-            t.compteId = rec.compteId;
-            t.categorieId = rec.categorieId;
-            t.type = rec.type;
-            t.montant = rec.montant;
-            t.date = rec.prochaineEcheance;
-            t.description = QStringLiteral("Transaction recurrente #%1").arg(rec.id);
-            m_transactions.append(t);
-            ++nombreGenerees;
-
-            rec.prochaineEcheance = dateEcheanceSuivante(rec.prochaineEcheance, rec.frequence);
-        }
-    }
-
-    return nombreGenerees;
+    return n;
 }
 
-QVector<RepartitionCategorie> FinanceController::calculerRepartitionDepenses(const QDate& dateDebut, const QDate& dateFin) const {
-    QVector<RepartitionCategorie> repartitions;
-    double totalDepensesPeriode = 0.0;
+// ============================================================================
+//  Repartition par categorie
+// ============================================================================
+QVector<RepartitionCategorie> FinanceController::calculerRepartitionDepenses(const QDate& dateDebut, const QDate& dateFin) const
+{
+    QVector<RepartitionCategorie> res;
+    const QList<Db::RepartitionCategorie> liste = m_db.repartitionCategories(dateDebut, dateFin);
 
-    for (const Transaction& t : m_transactions) {
-        if (t.type != TypeTransaction::Depense || !t.date.isValid()) {
-            continue;
-        }
-        if (dateDebut.isValid() && t.date < dateDebut) {
-            continue;
-        }
-        if (dateFin.isValid() && t.date > dateFin) {
-            continue;
-        }
+    qint64 total = 0;
+    for (const Db::RepartitionCategorie& r : liste) total += r.total;
 
-        totalDepensesPeriode += t.montant;
-
-        int indexTrouve = -1;
-        for (int i = 0; i < repartitions.size(); ++i) {
-            if (repartitions[i].categorieId == t.categorieId) {
-                indexTrouve = i;
-                break;
-            }
-        }
-
-        if (indexTrouve >= 0) {
-            repartitions[indexTrouve].montantTotal += t.montant;
-        } else {
-            RepartitionCategorie rep;
-            rep.categorieId = t.categorieId;
-            rep.nomCategorie = nomCategorieParId(t.categorieId);
-            rep.montantTotal = t.montant;
-            rep.pourcentage = 0.0;
-            repartitions.append(rep);
-        }
+    res.reserve(liste.size());
+    for (const Db::RepartitionCategorie& r : liste) {
+        RepartitionCategorie rep;
+        rep.categorieId = r.categorieId;
+        rep.nomCategorie = r.nom;
+        rep.codeCouleur = r.codeCouleur;
+        rep.montantTotal = double(r.total);
+        rep.pourcentage = total > 0 ? (double(r.total) / double(total)) * 100.0 : 0.0;
+        res.append(rep);
     }
-
-    if (totalDepensesPeriode > 0.0) {
-        for (RepartitionCategorie& rep : repartitions) {
-            rep.pourcentage = (rep.montantTotal / totalDepensesPeriode) * 100.0;
-        }
-    }
-
-    return repartitions;
+    return res;
 }
 
-void FinanceController::reinitialiserDonnees() {
-    m_comptes.clear();
-    m_categories.clear();
-    m_transactions.clear();
-    m_recurrences.clear();
+// ============================================================================
+//  Donnees / outils
+// ============================================================================
+bool FinanceController::reinitialiserDonnees()
+{
+    return finir(m_db.reinitialiserDonnees());
+}
 
-    m_prochainIdCompte = 1;
-    m_prochainIdCategorie = 1;
-    m_prochainIdTransaction = 1;
-    m_prochainIdRecurrence = 1;
+bool FinanceController::sauvegarderBase(const QString& cheminDestination)
+{
+    const bool ok = m_db.sauvegarderVers(cheminDestination);
+    if (!ok) emit erreurSurvenue(m_db.derniereErreur());
+    return ok;
+}
+
+bool FinanceController::restaurerBase(const QString& cheminSource)
+{
+    return finir(m_db.restaurerDepuis(cheminSource));
+}
+
+bool FinanceController::chargerDonneesDemo(int annee)
+{
+    return finir(m_db.chargerDonneesDemo(annee));
 }

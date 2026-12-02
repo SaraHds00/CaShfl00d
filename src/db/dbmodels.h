@@ -1,8 +1,8 @@
-#ifndef MODELS_H
-#define MODELS_H
+#ifndef DB_MODELS_H
+#define DB_MODELS_H
 
 // ============================================================================
-//  models.h : structures de donnees PARTAGEES entre les 3 poles.
+//  dbmodels.h : structures de donnees PARTAGEES entre les 3 poles.
 //
 //  Convention importante : tous les montants sont des entiers (qint64) exprimes
 //  dans la plus petite unite de la monnaie (pour le franc CFA : 1 FCFA, car il
@@ -14,6 +14,8 @@
 #include <QMetaType>
 #include <QString>
 #include <QVector>
+
+namespace Db {
 
 namespace Ops {
 const QString Revenu  = QStringLiteral("revenu");
@@ -82,6 +84,8 @@ struct FiltreTransactions {
     int     categorieId = 0;         // 0 = toutes ; -1 = "sans categorie" uniquement
     QString typeOp;                  // "" = tous
     QString motCle;                  // "" = aucun ; insensible a la casse ET aux accents
+    QDate   dateDebut;               // invalide = pas de borne (incluse)
+    QDate   dateFin;                 // invalide = pas de borne (incluse)
     int     limite      = 0;         // 0 = pas de limite
 };
 
@@ -110,9 +114,11 @@ inline QDate prochaineDate(const QDate &depuis, const QString &frequence)
     return QDate();
 }
 
-Q_DECLARE_METATYPE(Compte)
-Q_DECLARE_METATYPE(Categorie)
-Q_DECLARE_METATYPE(Transaction)
-Q_DECLARE_METATYPE(TransactionRecurrente)
+} // namespace Db
 
-#endif // MODELS_H
+Q_DECLARE_METATYPE(Db::Compte)
+Q_DECLARE_METATYPE(Db::Categorie)
+Q_DECLARE_METATYPE(Db::Transaction)
+Q_DECLARE_METATYPE(Db::TransactionRecurrente)
+
+#endif // DB_MODELS_H

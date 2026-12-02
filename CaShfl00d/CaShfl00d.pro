@@ -1,9 +1,9 @@
-QT       += core gui
+QT       += core gui sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
-INCLUDEPATH += ../backend
+INCLUDEPATH += ../backend ../src/db
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -11,12 +11,15 @@ INCLUDEPATH += ../backend
 
 SOURCES += \
     ../backend/FinanceController.cpp \
+    ../src/db/databasemanager.cpp \
     main.cpp \
     mainwindow.cpp
 
 HEADERS += \
     ../backend/FinanceController.h \
     ../backend/Models.h \
+    ../src/db/databasemanager.h \
+    ../src/db/dbmodels.h \
     mainwindow.h
 
 FORMS += \

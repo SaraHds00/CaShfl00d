@@ -17,6 +17,8 @@
 #include <QUuid>
 #include <QVariant>
 
+namespace Db {
+
 // ============================================================================
 //  Outils internes
 // ============================================================================
@@ -829,6 +831,14 @@ QList<Transaction> DatabaseManager::rechercherTransactions(const FiltreTransacti
         conditions << QStringLiteral("substr(t.date_op, 6, 2) = :mm");
         liaisons << qMakePair(QStringLiteral(":mm"), QVariant(QStringLiteral("%1").arg(f.mois, 2, 10, QLatin1Char('0'))));
     }
+    if (f.dateDebut.isValid()) {
+        conditions << QStringLiteral("t.date_op >= :dd");
+        liaisons << qMakePair(QStringLiteral(":dd"), QVariant(f.dateDebut.toString(Qt::ISODate)));
+    }
+    if (f.dateFin.isValid()) {
+        conditions << QStringLiteral("t.date_op <= :df");
+        liaisons << qMakePair(QStringLiteral(":df"), QVariant(f.dateFin.toString(Qt::ISODate)));
+    }
     if (f.compteId > 0) {
         conditions << QStringLiteral("t.compte_id = :compte");
         liaisons << qMakePair(QStringLiteral(":compte"), QVariant(f.compteId));
@@ -1094,6 +1104,54 @@ BilanMensuel DatabaseManager::totauxPeriode(int annee, int mois) const
     return b;
 }
 
+BilanMensuel DatabaseManager::totauxPeriode(const QDate &debut, const QDate &fin) const
+{
+    BilanMensuel b;
+    QString sql = QStringLiteral(
+        "SELECT COALESCE(SUM(CASE type_op WHEN 'revenu' THEN montant END), 0), "
+        "       COALESCE(SUM(CASE type_op WHEN 'depense' THEN montant END), 0) FROM transactions");
+    QStringList cond;
+    if (debut.isValid()) cond << QStringLiteral("date_op >= :d");
+    if (fin.isValid())   cond << QStringLiteral("date_op <= :f");
+    if (!cond.isEmpty()) sql += QStringLiteral(" WHERE ") + cond.join(QStringLiteral(" AND "));
+    QSqlQuery q = requete();
+    if (!preparer(q, sql)) return b;
+    if (debut.isValid()) q.bindValue(QStringLiteral(":d"), debut.toString(Qt::ISODate));
+    if (fin.isValid())   q.bindValue(QStringLiteral(":f"), fin.toString(Qt::ISODate));
+    if (!executer(q) || !q.next()) return b;
+    b.revenus = q.value(0).toLongLong();
+    b.depenses = q.value(1).toLongLong();
+    return b;
+}
+
+QList<RepartitionCategorie> DatabaseManager::repartitionCategories(const QDate &debut, const QDate &fin,
+                                                                   const QString &typeOp) const
+{
+    QList<RepartitionCategorie> res;
+    QString sql = QStringLiteral(
+        "SELECT COALESCE(k.id, 0), COALESCE(k.nom, 'Sans cat\u00e9gorie'), "
+        "       COALESCE(k.code_couleur, '#888888'), SUM(t.montant) AS total "
+        "FROM transactions t LEFT JOIN categories k ON k.id = t.categorie_id WHERE t.type_op = :type");
+    if (debut.isValid()) sql += QStringLiteral(" AND t.date_op >= :d");
+    if (fin.isValid())   sql += QStringLiteral(" AND t.date_op <= :f");
+    sql += QStringLiteral(" GROUP BY k.id ORDER BY total DESC");
+    QSqlQuery q = requete();
+    if (!preparer(q, sql)) return res;
+    q.bindValue(QStringLiteral(":type"), typeValide(typeOp) ? typeOp : Ops::Depense);
+    if (debut.isValid()) q.bindValue(QStringLiteral(":d"), debut.toString(Qt::ISODate));
+    if (fin.isValid())   q.bindValue(QStringLiteral(":f"), fin.toString(Qt::ISODate));
+    if (!executer(q)) return res;
+    while (q.next()) {
+        RepartitionCategorie r;
+        r.categorieId = q.value(0).toInt();
+        r.nom = q.value(1).toString();
+        r.codeCouleur = q.value(2).toString();
+        r.total = q.value(3).toLongLong();
+        res << r;
+    }
+    return res;
+}
+
 // ============================================================================
 //  Donnees / maintenance
 // ============================================================================
@@ -1266,3 +1324,5 @@ bool DatabaseManager::chargerDonneesDemo(int annee, int transactionsParMois)
 
     return tx.commit();
 }
+
+} // namespace Db

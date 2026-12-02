@@ -19,7 +19,9 @@
 #include <QString>
 #include <QVector>
 
-#include "models.h"
+#include "dbmodels.h"
+
+namespace Db {
 
 class DatabaseManager : public QObject
 {
@@ -89,6 +91,10 @@ public:
     QList<RepartitionCategorie> repartitionCategories(int annee, int mois,
                                                       const QString &typeOp = Ops::Depense) const; // mois=0 : annee entiere
     BilanMensuel totauxPeriode(int annee, int mois) const;        // mois=0 : annee entiere
+    // Variantes par plage de dates (bornes incluses ; date invalide = pas de borne).
+    BilanMensuel totauxPeriode(const QDate &debut, const QDate &fin) const;
+    QList<RepartitionCategorie> repartitionCategories(const QDate &debut, const QDate &fin,
+                                                      const QString &typeOp = Ops::Depense) const;
 
     // ---- Donnees / maintenance --------------------------------------------
     bool reinitialiserDonnees();                       // vide tout, remet les compteurs a zero
@@ -134,5 +140,7 @@ private:
 
     static constexpr int VERSION_SCHEMA = 1;
 };
+
+} // namespace Db
 
 #endif // DATABASEMANAGER_H
