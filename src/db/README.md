@@ -17,7 +17,7 @@ if (!DatabaseManager::instance().initialiserBase()) {
     return 1;
 }
 ```
-4. Lancer les tests : `cmake -S . -B build && cmake --build build && ./build/tst_databasemanager`
+4. Lancer les tests : `cmake -S src/db -B build-db && cmake --build build-db && ./build-db/tst_databasemanager`
 
 ## Conventions à connaître (backend et frontend)
 - **Montants = `qint64`** dans la plus petite unité (1 FCFA). Jamais de `double` pour l'argent.
