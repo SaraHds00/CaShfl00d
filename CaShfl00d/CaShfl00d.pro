@@ -3,7 +3,7 @@ QT       += core gui sql
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
-INCLUDEPATH += ../backend ../src/db
+INCLUDEPATH += ../backend ../src/db ../frontend
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -12,6 +12,11 @@ INCLUDEPATH += ../backend ../src/db
 SOURCES += \
     ../backend/FinanceController.cpp \
     ../src/db/databasemanager.cpp \
+    ../frontend/actions.cpp \
+    ../frontend/dialogs.cpp \
+    ../frontend/pages_a.cpp \
+    ../frontend/pages_b.cpp \
+    ../frontend/theme.cpp \
     main.cpp \
     mainwindow.cpp
 
@@ -20,10 +25,14 @@ HEADERS += \
     ../backend/Models.h \
     ../src/db/databasemanager.h \
     ../src/db/dbmodels.h \
+    ../frontend/actions.h \
+    ../frontend/dialogs.h \
+    ../frontend/format.h \
+    ../frontend/pagebase.h \
+    ../frontend/pages.h \
+    ../frontend/theme.h \
+    ../frontend/ui_helpers.h \
     mainwindow.h
-
-FORMS += \
-    mainwindow.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

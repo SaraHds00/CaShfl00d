@@ -70,6 +70,8 @@ public:
 
     // --- Bonus : transactions recurrentes et echeances ---
     bool ajouterTransactionRecurrente(const TransactionRecurrente& recurrence, QString* messageErreur = nullptr);
+    bool modifierTransactionRecurrente(const TransactionRecurrente& recurrence, QString* messageErreur = nullptr);
+    bool supprimerTransactionRecurrente(int recurrenceId);   // garde les transactions deja generees
     bool activerTransactionRecurrente(int recurrenceId, bool active);
     QVector<TransactionRecurrente> getTransactionsRecurrentes() const;
     int traiterEcheancesDues(const QDate& dateReference);   // nb de transactions creees, -1 si echec

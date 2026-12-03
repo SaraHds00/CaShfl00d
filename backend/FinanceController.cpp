@@ -417,6 +417,24 @@ bool FinanceController::ajouterTransactionRecurrente(const TransactionRecurrente
     return finir(ok);
 }
 
+bool FinanceController::modifierTransactionRecurrente(const TransactionRecurrente& recurrence, QString* messageErreur)
+{
+    if (!recurrence.estValide()) {
+        if (messageErreur) {
+            *messageErreur = QStringLiteral("Recurrence invalide : verifiez le libelle, le compte, le montant et la date.");
+        }
+        return false;
+    }
+    const bool ok = m_db.modifierRecurrence(versDb(recurrence));
+    if (!ok && messageErreur) *messageErreur = m_db.derniereErreur();
+    return finir(ok);
+}
+
+bool FinanceController::supprimerTransactionRecurrente(int recurrenceId)
+{
+    return finir(m_db.supprimerRecurrence(recurrenceId));
+}
+
 bool FinanceController::activerTransactionRecurrente(int recurrenceId, bool active)
 {
     const QList<Db::TransactionRecurrente> liste = m_db.listerRecurrences();

@@ -1296,6 +1296,7 @@ bool DatabaseManager::chargerDonneesDemo(int annee, int transactionsParMois)
         };
         if (!ajouter(mm, idSalaire, Ops::Revenu, 350000, 5, QStringLiteral("Salaire"))) return false;
         if (!ajouter(mm, idLogement, Ops::Depense, 80000, 1, QStringLiteral("Loyer"))) return false;
+        if (!ajouter(pf, 0, Ops::Revenu, 45000, 6, QStringLiteral("Retrait Mobile Money"))) return false;
         if (mois % 3 == 0 && !ajouter(eps, 0, Ops::Revenu, 40000, 10, QStringLiteral("Virement epargne"))) return false;
 
         for (int i = 0; i < transactionsParMois; ++i) {

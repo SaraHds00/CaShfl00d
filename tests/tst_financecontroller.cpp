@@ -168,6 +168,13 @@ private slots:
         QVERIFY(fc->activerTransactionRecurrente(id, false));
         QVERIFY(!fc->getTransactionsRecurrentes().first().active);
         QCOMPARE(fc->traiterEcheancesDues(QDate(2027, 1, 1)), 0);
+        TransactionRecurrente m = fc->getTransactionsRecurrentes().first();
+        m.montant = 90000;
+        QVERIFY(fc->modifierTransactionRecurrente(m, &err));
+        QCOMPARE(fc->getTransactionsRecurrentes().first().montant, 90000.0);
+        QVERIFY(fc->supprimerTransactionRecurrente(id));
+        QCOMPARE(fc->getTransactionsRecurrentes().size(), 0);
+        QCOMPARE(fc->getTransactions().size(), 3);                                    // historique conserve
         r.montant = -1;
         QVERIFY(!fc->ajouterTransactionRecurrente(r, &err));
         QVERIFY(!err.isEmpty());
