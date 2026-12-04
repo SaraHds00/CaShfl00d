@@ -104,7 +104,11 @@ class PageDonnees : public PageBase {
 public:
     explicit PageDonnees(FinanceController* c, QWidget* parent = nullptr);
     void rafraichir(int annee, int mois) override;
+signals:
+    void themeDemande(bool sombre);              // la fenetre principale applique le theme
+    void accentDemande(const QString& couleur);  // "" = couleur par defaut
 private slots:
+    void choisirAccent();
     void sauvegarder();
     void restaurer();
     void chargerDemo();

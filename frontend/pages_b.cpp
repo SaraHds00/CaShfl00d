@@ -3,8 +3,10 @@
 #include "actions.h"
 #include "demoprototype.h"
 #include "format.h"
+#include "theme.h"
 #include "ui_helpers.h"
 
+#include <QColorDialog>
 #include <QDate>
 #include <QFileDialog>
 #include <QGroupBox>
@@ -95,8 +97,8 @@ void PageBudgets::rafraichir(int annee, int mois)
             etat = QStringLiteral("D\u00e9pens\u00e9 : %1  \u00b7  pas de plafond").arg(formatMontant(e.depensesMois));
         }
         QLabel* texte = new QLabel(etat);
-        if (e.statut == QLatin1String("depasse")) texte->setStyleSheet(QStringLiteral("color:#dc2626; font-weight:bold;"));
-        else if (e.statut == QLatin1String("alerte")) texte->setStyleSheet(QStringLiteral("color:#d97706; font-weight:bold;"));
+        if (e.statut == QLatin1String("depasse")) { texte->setStyleSheet(QStringLiteral("font-weight:bold;")); definirTon(texte, "negatif"); }
+        else if (e.statut == QLatin1String("alerte")) { texte->setStyleSheet(QStringLiteral("font-weight:bold;")); definirTon(texte, "alerte"); }
         haut->addWidget(texte);
         l->addLayout(haut);
 
@@ -204,10 +206,10 @@ void PageRecurrences::rafraichir(int, int)
         const int jours = aujourdhui.daysTo(rec.prochaineEcheance);
         QString etat;
         QColor couleur;
-        if (!rec.active)      { etat = QStringLiteral("Inactive");        couleur = QColor(QStringLiteral("#6b7280")); }
-        else if (jours <= 0)  { etat = QStringLiteral("\u00c9chue");      couleur = QColor(QStringLiteral("#dc2626")); }
-        else if (jours <= 7)  { etat = QStringLiteral("Dans %1 j").arg(jours); couleur = QColor(QStringLiteral("#d97706")); }
-        else                  { etat = QStringLiteral("Planifi\u00e9e");  couleur = QColor(QStringLiteral("#059669")); }
+        if (!rec.active)      { etat = QStringLiteral("Inactive");        couleur = QColor(Theme::gris()); }
+        else if (jours <= 0)  { etat = QStringLiteral("\u00c9chue");      couleur = QColor(Theme::rouge()); }
+        else if (jours <= 7)  { etat = QStringLiteral("Dans %1 j").arg(jours); couleur = QColor(Theme::orange()); }
+        else                  { etat = QStringLiteral("Planifi\u00e9e");  couleur = QColor(Theme::vert()); }
 
         auto item = [](const QString& t, Qt::Alignment a = Qt::AlignLeft | Qt::AlignVCenter) {
             QTableWidgetItem* it = new QTableWidgetItem(t);
@@ -218,7 +220,7 @@ void PageRecurrences::rafraichir(int, int)
         m_table->setItem(r, 0, item(rec.libelle));
         QTableWidgetItem* montant = item((revenu ? QStringLiteral("+ ") : QStringLiteral("\u2212 ")) + formatMontant(rec.montant),
                                          Qt::AlignRight | Qt::AlignVCenter);
-        montant->setForeground(revenu ? QColor(QStringLiteral("#059669")) : QColor(QStringLiteral("#dc2626")));
+        montant->setForeground(revenu ? QColor(Theme::vert()) : QColor(Theme::rouge()));
         m_table->setItem(r, 1, montant);
         m_table->setItem(r, 2, item(frequence));
         m_table->setItem(r, 3, item(nomsComptes.value(rec.compteId)));
@@ -271,6 +273,26 @@ PageDonnees::PageDonnees(FinanceController* c, QWidget* parent) : PageBase(c, pa
     titre->setObjectName(QStringLiteral("titrePage"));
     principal->addWidget(titre);
 
+    // --- apparence : theme clair / sombre et couleur d'accentuation ---
+    QGroupBox* ga = new QGroupBox(QStringLiteral("Apparence"), this);
+    QHBoxLayout* la = new QHBoxLayout(ga);
+    QLabel* ta = new QLabel(QStringLiteral("Th\u00e8me et couleur principale, m\u00e9moris\u00e9s pour le prochain lancement."), ga);
+    ta->setObjectName(QStringLiteral("sousTitre"));
+    QPushButton* bClair = creerBouton(QStringLiteral("Th\u00e8me clair"), QString(), ga);
+    QPushButton* bSombre = creerBouton(QStringLiteral("Th\u00e8me sombre"), QString(), ga);
+    QPushButton* bAccent = creerBouton(QStringLiteral("Couleur d'accentuation\u2026"), QString(), ga);
+    QPushButton* bDefaut = creerBouton(QStringLiteral("Couleur par d\u00e9faut"), QString(), ga);
+    la->addWidget(ta, 1);
+    la->addWidget(bClair);
+    la->addWidget(bSombre);
+    la->addWidget(bAccent);
+    la->addWidget(bDefaut);
+    connect(bClair, &QPushButton::clicked, this, [this]() { emit themeDemande(false); });
+    connect(bSombre, &QPushButton::clicked, this, [this]() { emit themeDemande(true); });
+    connect(bAccent, SIGNAL(clicked()), this, SLOT(choisirAccent()));
+    connect(bDefaut, &QPushButton::clicked, this, [this]() { emit accentDemande(QString()); });
+    principal->addWidget(ga);
+
     // --- sauvegarde ---
     QGroupBox* gs = new QGroupBox(QStringLiteral("Sauvegarde"), this);
     QHBoxLayout* ls = new QHBoxLayout(gs);
@@ -290,6 +312,7 @@ PageDonnees::PageDonnees(FinanceController* c, QWidget* parent) : PageBase(c, pa
     QHBoxLayout* ld = new QHBoxLayout(gd);
     QLabel* td = new QLabel(QStringLiteral("Sur une base vide : \u00ab Charger la d\u00e9mo \u00bb ajoute une ann\u00e9e d'op\u00e9rations ; \u00ab Exemple du prototype \u00bb reproduit l'\u00e9cran du prototype (novembre 2026)."), gd);
     td->setObjectName(QStringLiteral("sousTitre"));
+    td->setWordWrap(true);
     QPushButton* bDemo = creerBouton(QStringLiteral("Charger la d\u00e9mo"), QString(), gd);
     QPushButton* bProto = creerBouton(QStringLiteral("Exemple du prototype"), QString(), gd);
     ld->addWidget(td, 1);
@@ -352,6 +375,13 @@ void PageDonnees::chargerDemo()
     }
     if (m_ctrl->chargerDonneesDemo(m_annee)) emit message(QStringLiteral("Donn\u00e9es de d\u00e9monstration charg\u00e9es."));
     else QMessageBox::warning(this, QStringLiteral("D\u00e9monstration"), m_ctrl->derniereErreur());
+}
+
+void PageDonnees::choisirAccent()
+{
+    const QColor choisie = QColorDialog::getColor(QColor(Theme::accentParDefaut()), this,
+                                                  QStringLiteral("Couleur d'accentuation"));
+    if (choisie.isValid()) emit accentDemande(choisie.name());
 }
 
 void PageDonnees::chargerPrototype()

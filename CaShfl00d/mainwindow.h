@@ -12,7 +12,9 @@
 #include <QMainWindow>
 
 class PageBase;
+class QAction;
 class QComboBox;
+class QPushButton;
 class QLabel;
 class QListWidget;
 class QStackedWidget;
@@ -28,6 +30,8 @@ public:
 
 public slots:
     void afficherPage(int index);               // slot : connecte au signal naviguer() des pages
+    void definirTheme(bool sombre);              // theme clair / sombre (memorise)
+    void definirAccent(const QString& couleur);  // couleur d'accentuation ("" = defaut, memorisee)
 
 private slots:
     void rafraichirTout();                       // connecte a donneesActualisees() et aux selecteurs de periode
@@ -38,6 +42,8 @@ private slots:
     void afficherErreur(const QString& texte);
     void majMenuActif(int ligne);                // surligne l'entree de menu choisie (fond vert)
     void restaurerEtat();                        // remet le message Pret dans la barre d etat
+    void basculerTheme();
+    void choisirAccent();
     void afficherManuel();
     void afficherAPropos();
 
@@ -46,6 +52,7 @@ private:
     void creerBarreOutils();
     void creerMenus();
     void creerBarreEtat();
+    void appliquerTheme(bool avecMessage);
     int annee() const;
     int mois() const;
 
@@ -59,6 +66,11 @@ private:
     QComboBox* m_comboAnnee = nullptr;
     QComboBox* m_comboMois = nullptr;
     QList<PageBase*> m_listePages;
+    bool m_sombre = false;
+    QString m_accent;                            // "" = couleur par defaut
+    QPushButton* m_boutonTheme = nullptr;
+    QAction* m_actionClair = nullptr;
+    QAction* m_actionSombre = nullptr;
 };
 
 #endif // MAINWINDOW_H

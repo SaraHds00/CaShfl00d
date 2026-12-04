@@ -2,6 +2,7 @@
 
 #include "actions.h"
 #include "format.h"
+#include "theme.h"
 #include "ui_helpers.h"
 
 #include <QComboBox>
@@ -38,7 +39,7 @@ QString montantSigne(const Transaction& t)
 
 QColor couleurMontant(const Transaction& t)
 {
-    return (t.type == TypeTransaction::Revenu) ? QColor(QStringLiteral("#059669")) : QColor(QStringLiteral("#dc2626"));
+    return (t.type == TypeTransaction::Revenu) ? QColor(Theme::vert()) : QColor(Theme::rouge());
 }
 
 void configurerTable(QTableWidget* t)
@@ -104,7 +105,7 @@ PageTableauDeBord::PageTableauDeBord(FinanceController* c, QWidget* parent) : Pa
         valeur->setObjectName(QStringLiteral("valeurKpi"));
         QLabel* n = new QLabel(note, carte);
         n->setObjectName(QStringLiteral("noteKpi"));
-        if (note.startsWith(QStringLiteral("\u2713"))) n->setStyleSheet(QStringLiteral("color:#059669;"));
+        if (note.startsWith(QStringLiteral("\u2713"))) definirTon(n, "ok");
         l->addWidget(t);
         l->addWidget(valeur);
         l->addWidget(n);
@@ -174,11 +175,11 @@ void PageTableauDeBord::rafraichir(int annee, int mois)
     const double solde = m_ctrl->calculerSoldeTotal();
     const BilanPeriode bilan = m_ctrl->calculerBilanMois(annee, mois);
     m_kpiSolde->setText(formatMontant(solde));
-    m_kpiSolde->setStyleSheet(QStringLiteral("color:%1;").arg(solde < 0 ? "#dc2626" : "#111827"));
+    definirTon(m_kpiSolde, solde < 0 ? "negatif" : "");
     m_kpiRevenus->setText(QStringLiteral("+ ") + formatMontant(bilan.totalRevenus));
-    m_kpiRevenus->setStyleSheet(QStringLiteral("color:#2563eb;"));
+    definirTon(m_kpiRevenus, "revenu");
     m_kpiDepenses->setText(QStringLiteral("- ") + formatMontant(bilan.totalDepenses));
-    m_kpiDepenses->setStyleSheet(QStringLiteral("color:#e11d48;"));
+    definirTon(m_kpiDepenses, "depense");
 
     // --- repartition des depenses du mois par categorie ---
     viderLayout(m_repartition);
@@ -241,7 +242,7 @@ void PageTableauDeBord::rafraichir(int annee, int mois)
     }
     m_kpiAlertes->setText(alertes == 0 ? QStringLiteral("Aucune alerte")
                                        : (alertes == 1 ? QStringLiteral("1 Alerte") : QStringLiteral("%1 Alertes").arg(alertes)));
-    m_kpiAlertes->setStyleSheet(QStringLiteral("color:%1;").arg(alertes == 0 ? "#059669" : "#d97706"));
+    definirTon(m_kpiAlertes, alertes == 0 ? "ok" : "alerte");
 
     // --- 5 dernieres operations ---
     const QVector<Transaction> toutes = m_ctrl->getTransactions();     // deja triees : plus recentes d'abord
@@ -517,7 +518,7 @@ void PageComptes::rafraichir(int, int)
         initial->setObjectName(QStringLiteral("sousTitre"));
         QLabel* solde = new QLabel(formatMontant(actuel));
         solde->setObjectName(QStringLiteral("valeurKpi"));
-        solde->setStyleSheet(QStringLiteral("color:%1;").arg(actuel < 0 ? "#dc2626" : "#111827"));
+        definirTon(solde, actuel < 0 ? "negatif" : "");
         l->addWidget(nom);
         l->addWidget(type);
         l->addSpacing(6);

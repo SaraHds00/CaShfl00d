@@ -10,7 +10,9 @@
 #include <QDate>
 #include <QHBoxLayout>
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
+#include <QColorDialog>
 #include <QKeySequence>
 #include <QLabel>
 #include <QListWidget>
@@ -31,7 +33,10 @@ MainWindow::MainWindow(const QString& cheminBase, QWidget* parent)
     setWindowTitle(QStringLiteral("Ca$hfl00d \u2014 Gestion Financi\u00e8re Personnelle (C++ / Qt %1 \u2022 SQLite)").arg(QT_VERSION_MAJOR));
     resize(1280, 780);
     setMinimumSize(1000, 640);
-    setStyleSheet(Theme::feuilleDeStyle());
+    const Theme::Reglages reglages = Theme::charger();          // theme et accent du dernier lancement
+    m_sombre = reglages.sombre;
+    m_accent = reglages.accent;
+    setStyleSheet(Theme::feuilleDeStyle(m_sombre, m_accent));
 
     if (!m_ctrl.baseOuverte()) {
         QMessageBox::critical(this, QStringLiteral("Base de donn\u00e9es"),
@@ -55,6 +60,10 @@ MainWindow::MainWindow(const QString& cheminBase, QWidget* parent)
     }
     layout->addWidget(m_pages, 1);
     setCentralWidget(centre);
+    if (PageDonnees* donnees = qobject_cast<PageDonnees*>(m_listePages.at(5))) {
+        connect(donnees, SIGNAL(themeDemande(bool)), this, SLOT(definirTheme(bool)));
+        connect(donnees, SIGNAL(accentDemande(QString)), this, SLOT(definirAccent(QString)));
+    }
 
     creerMenus();
     creerBarreOutils();
@@ -136,7 +145,7 @@ QWidget* creerCarteCompte(const Compte& c, double solde)
     type->setObjectName(QStringLiteral("typeCompte"));
     QLabel* montant = new QLabel(formatMontant(solde), carte);
     montant->setObjectName(QStringLiteral("soldeCompte"));
-    montant->setStyleSheet(QStringLiteral("color:%1;").arg(solde < 0 ? "#e11d48" : "#059669"));
+    definirTon(montant, solde < 0 ? "negatif" : "ok");
     ligne->addWidget(type);
     ligne->addStretch(1);
     ligne->addWidget(montant);
@@ -229,6 +238,24 @@ void MainWindow::creerMenus()
     quitter->setShortcut(QKeySequence::Quit);
     connect(quitter, &QAction::triggered, this, &QWidget::close);
 
+    QMenu* affichage = menuBar()->addMenu(QStringLiteral("A&ffichage"));
+    QActionGroup* groupeTheme = new QActionGroup(this);
+    m_actionClair = affichage->addAction(QStringLiteral("Th\u00e8me &clair"));
+    m_actionSombre = affichage->addAction(QStringLiteral("Th\u00e8me &sombre"));
+    for (QAction* a : { m_actionClair, m_actionSombre }) {
+        a->setCheckable(true);
+        groupeTheme->addAction(a);
+    }
+    m_actionClair->setChecked(!m_sombre);
+    m_actionSombre->setChecked(m_sombre);
+    connect(m_actionClair, &QAction::triggered, this, [this]() { definirTheme(false); });
+    connect(m_actionSombre, &QAction::triggered, this, [this]() { definirTheme(true); });
+    affichage->addSeparator();
+    QAction* accent = affichage->addAction(QStringLiteral("Couleur d'accentuation\u2026"));
+    connect(accent, &QAction::triggered, this, &MainWindow::choisirAccent);
+    QAction* defaut = affichage->addAction(QStringLiteral("Couleur par d\u00e9faut"));
+    connect(defaut, &QAction::triggered, this, [this]() { definirAccent(QString()); });
+
     QMenu* aide = menuBar()->addMenu(QStringLiteral("&Aide"));
     QAction* manuel = aide->addAction(QStringLiteral("Manuel d'utilisation"));
     manuel->setShortcut(QKeySequence::HelpContents);
@@ -253,8 +280,8 @@ void MainWindow::creerBarreEtat()
 void MainWindow::restaurerEtat()
 {
     m_etat->setText(m_ctrl.baseOuverte()
-                        ? QStringLiteral("<span style='color:#059669'>\u25CF</span>&nbsp; Pr\u00eat \u2014 Base de donn\u00e9es SQLite connect\u00e9e.")
-                        : QStringLiteral("<span style='color:#dc2626'>\u25CF</span>&nbsp; Base de donn\u00e9es indisponible."));
+                        ? QStringLiteral("<span style='color:%1'>\u25CF</span>&nbsp; Pr\u00eat \u2014 Base de donn\u00e9es SQLite connect\u00e9e.").arg(Theme::vert())
+                        : QStringLiteral("<span style='color:%1'>\u25CF</span>&nbsp; Base de donn\u00e9es indisponible.").arg(Theme::rouge()));
 }
 
 void MainWindow::creerBarreOutils()
@@ -277,7 +304,11 @@ void MainWindow::creerBarreOutils()
     ressort->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     barre->addWidget(ressort);
 
-    barre->addWidget(new QLabel(QStringLiteral("P\u00e9riode :  ")));
+    m_boutonTheme = creerBouton(m_sombre ? QStringLiteral("\u2600 Mode Clair") : QStringLiteral("\u263E Mode Sombre"));
+    m_boutonTheme->setObjectName(QStringLiteral("boutonTheme"));
+    connect(m_boutonTheme, SIGNAL(clicked()), this, SLOT(basculerTheme()));
+    barre->addWidget(m_boutonTheme);
+    barre->addWidget(new QLabel(QStringLiteral("   P\u00e9riode :  ")));
     m_comboMois = new QComboBox;
     for (int m = 1; m <= 12; ++m) m_comboMois->addItem(nomMois(m), m);
     m_comboAnnee = new QComboBox;
@@ -331,13 +362,13 @@ void MainWindow::nouvelleCategorie()
 
 void MainWindow::afficherMessage(const QString& texte)
 {
-    m_etat->setText(QStringLiteral("<span style='color:#059669'>\u25CF</span>&nbsp; ") + texte.toHtmlEscaped());
+    m_etat->setText(QStringLiteral("<span style='color:%1'>\u25CF</span>&nbsp; ").arg(Theme::vert()) + texte.toHtmlEscaped());
     m_minuterie->start(5000);
 }
 
 void MainWindow::afficherErreur(const QString& texte)
 {
-    m_etat->setText(QStringLiteral("<span style='color:#dc2626'>\u26A0</span>&nbsp; ") + texte.toHtmlEscaped());
+    m_etat->setText(QStringLiteral("<span style='color:%1'>\u26A0</span>&nbsp; ").arg(Theme::rouge()) + texte.toHtmlEscaped());
     m_minuterie->start(8000);
 }
 
@@ -364,4 +395,47 @@ void MainWindow::afficherAPropos()
         "Version 1.0 \u2022 Groupe_18<br>"
         "IFRI, Universit\u00e9 d'Abomey-Calavi \u2014 \u00c9preuve pratique Qt / C++ 2026-2027<br>"
         "C++ \u2022 Qt %1 \u2022 SQLite").arg(QString::fromLatin1(qVersion())));
+}
+
+// ---- theme clair / sombre et couleur d'accentuation --------------------------
+
+void MainWindow::appliquerTheme(bool avecMessage)
+{
+    setStyleSheet(Theme::feuilleDeStyle(m_sombre, m_accent));
+    Theme::enregistrer(m_sombre, m_accent);
+    if (m_boutonTheme)
+        m_boutonTheme->setText(m_sombre ? QStringLiteral("\u2600 Mode Clair") : QStringLiteral("\u263E Mode Sombre"));
+    if (m_actionClair) m_actionClair->setChecked(!m_sombre);
+    if (m_actionSombre) m_actionSombre->setChecked(m_sombre);
+    rafraichirTout();                           // reconstruit les pastilles, cartes et couleurs "en ligne"
+    restaurerEtat();
+    if (avecMessage)
+        afficherMessage(m_sombre ? QStringLiteral("Th\u00e8me sombre appliqu\u00e9.") : QStringLiteral("Th\u00e8me clair appliqu\u00e9."));
+}
+
+void MainWindow::definirTheme(bool sombre)
+{
+    if (sombre == m_sombre) return;
+    m_sombre = sombre;
+    appliquerTheme(true);
+}
+
+void MainWindow::definirAccent(const QString& couleur)
+{
+    m_accent = QColor(couleur).isValid() ? QColor(couleur).name() : QString();
+    appliquerTheme(false);
+    afficherMessage(m_accent.isEmpty() ? QStringLiteral("Couleur d'accentuation par d\u00e9faut r\u00e9tablie.")
+                                       : QStringLiteral("Couleur d'accentuation modifi\u00e9e."));
+}
+
+void MainWindow::basculerTheme()
+{
+    definirTheme(!m_sombre);
+}
+
+void MainWindow::choisirAccent()
+{
+    const QColor actuelle(m_accent.isEmpty() ? Theme::accentParDefaut() : m_accent);
+    const QColor choisie = QColorDialog::getColor(actuelle, this, QStringLiteral("Couleur d'accentuation"));
+    if (choisie.isValid()) definirAccent(choisie.name());
 }

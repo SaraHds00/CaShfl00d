@@ -1,5 +1,6 @@
 #include <QComboBox>
 #include <QLabel>
+#include <QPushButton>
 #include <QListWidget>
 #include <QRegularExpression>
 #include <QTableWidget>
@@ -7,6 +8,7 @@
 
 #include "demoprototype.h"
 #include "mainwindow.h"
+#include "theme.h"
 
 // Test de fumee de l'interface : la fenetre se construit, chaque page s'affiche
 // et une modification de donnees rafraichit bien la barre laterale.
@@ -86,6 +88,32 @@ private slots:
         QListWidget *comptes = w.findChild<QListWidget *>("listeComptes");
         QCOMPARE(comptes->count(), 3);
 
+        for (int i = 0; i < 6; ++i) { w.afficherPage(i); QCoreApplication::processEvents(); }
+    }
+
+    void themeSombreEtAccent()
+    {
+        MainWindow w(":memory:");
+        w.show();
+        QVERIFY(!Theme::estSombre());
+        QVERIFY(w.styleSheet().contains("#059669"));                     // accent par defaut (vert du prototype)
+
+        w.definirTheme(true);
+        QVERIFY(Theme::estSombre());
+        QVERIFY(w.styleSheet().contains("#0f172a"));                     // fond sombre
+        QPushButton *bouton = w.findChild<QPushButton *>("boutonTheme");
+        QVERIFY(bouton);
+        QVERIFY(bouton->text().contains("Clair"));                       // propose de revenir au clair
+
+        w.definirAccent("#d97706");
+        QVERIFY(w.styleSheet().contains("#d97706"));
+        QVERIFY(!w.styleSheet().contains("@"));                          // aucun jeton non remplace
+
+        bouton->click();                                                 // bascule vers le clair
+        QVERIFY(!Theme::estSombre());
+        QVERIFY(bouton->text().contains("Sombre"));
+        w.definirAccent(QString());
+        QVERIFY(w.styleSheet().contains("#059669"));
         for (int i = 0; i < 6; ++i) { w.afficherPage(i); QCoreApplication::processEvents(); }
     }
 
