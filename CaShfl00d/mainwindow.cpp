@@ -124,21 +124,24 @@ QWidget* creerCarteCompte(const Compte& c, double solde)
     le->setContentsMargins(0, 0, 0, 6);
     QFrame* carte = new QFrame(enveloppe);
     carte->setObjectName(QStringLiteral("carteCompte"));
-    QHBoxLayout* l = new QHBoxLayout(carte);
+    // Ligne 1 : nom du compte (toute la largeur, jamais coupe) ; ligne 2 : type a gauche, solde a droite.
+    QVBoxLayout* l = new QVBoxLayout(carte);
     l->setContentsMargins(10, 7, 10, 7);
-    QVBoxLayout* gauche = new QVBoxLayout;
-    gauche->setSpacing(0);
+    l->setSpacing(1);
     QLabel* nom = new QLabel(c.nom, carte);
     nom->setObjectName(QStringLiteral("nomCompte"));
+    nom->setToolTip(c.nom);
+    QHBoxLayout* ligne = new QHBoxLayout;
     QLabel* type = new QLabel(nomTypeCompte(c.type), carte);
     type->setObjectName(QStringLiteral("typeCompte"));
-    gauche->addWidget(nom);
-    gauche->addWidget(type);
     QLabel* montant = new QLabel(formatMontant(solde), carte);
     montant->setObjectName(QStringLiteral("soldeCompte"));
     montant->setStyleSheet(QStringLiteral("color:%1;").arg(solde < 0 ? "#e11d48" : "#059669"));
-    l->addLayout(gauche, 1);
-    l->addWidget(montant);
+    ligne->addWidget(type);
+    ligne->addStretch(1);
+    ligne->addWidget(montant);
+    l->addWidget(nom);
+    l->addLayout(ligne);
     le->addWidget(carte);
     return enveloppe;
 }
@@ -303,7 +306,7 @@ void MainWindow::rafraichirTout()
         const double solde = m_ctrl.calculerSoldeCompte(c.id);
         QListWidgetItem* it = new QListWidgetItem(m_listeComptes);
         it->setFlags(Qt::ItemIsEnabled);
-        it->setSizeHint(QSize(0, 58));
+        it->setSizeHint(QSize(0, 62));
         m_listeComptes->setItemWidget(it, creerCarteCompte(c, solde));
     }
     m_patrimoine->setText(formatMontant(m_ctrl.calculerSoldeTotal()));

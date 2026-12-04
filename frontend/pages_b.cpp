@@ -288,7 +288,7 @@ PageDonnees::PageDonnees(FinanceController* c, QWidget* parent) : PageBase(c, pa
     // --- demonstration ---
     QGroupBox* gd = new QGroupBox(QStringLiteral("Donn\u00e9es de d\u00e9monstration"), this);
     QHBoxLayout* ld = new QHBoxLayout(gd);
-    QLabel* td = new QLabel(QStringLiteral("Remplit une base vide avec 3 comptes et une ann\u00e9e d'op\u00e9rations d'exemple."), gd);
+    QLabel* td = new QLabel(QStringLiteral("Sur une base vide : \u00ab Charger la d\u00e9mo \u00bb ajoute une ann\u00e9e d'op\u00e9rations ; \u00ab Exemple du prototype \u00bb reproduit l'\u00e9cran du prototype (novembre 2026)."), gd);
     td->setObjectName(QStringLiteral("sousTitre"));
     QPushButton* bDemo = creerBouton(QStringLiteral("Charger la d\u00e9mo"), QString(), gd);
     QPushButton* bProto = creerBouton(QStringLiteral("Exemple du prototype"), QString(), gd);
