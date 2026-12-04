@@ -26,6 +26,7 @@ HEADERS += \
     ../src/db/databasemanager.h \
     ../src/db/dbmodels.h \
     ../frontend/actions.h \
+    ../frontend/demoprototype.h \
     ../frontend/dialogs.h \
     ../frontend/format.h \
     ../frontend/pagebase.h \

@@ -24,13 +24,13 @@ public:
     explicit PageTableauDeBord(FinanceController* c, QWidget* parent = nullptr);
     void rafraichir(int annee, int mois) override;
 private:
-    QLabel* m_titre;
     QLabel* m_kpiSolde;
     QLabel* m_kpiRevenus;
     QLabel* m_kpiDepenses;
     QLabel* m_kpiAlertes;
-    QVBoxLayout* m_budgets;
-    QTableWidget* m_dernieres;
+    QVBoxLayout* m_repartition;      // "Repartition des depenses par categorie"
+    QVBoxLayout* m_budgets;          // "Etat des plafonds budgetaires"
+    QTableWidget* m_dernieres;       // "5 dernieres operations"
 };
 
 // ---- Page 2 : transactions ---------------------------------------------------
@@ -55,6 +55,8 @@ private:
     QLabel* m_resume;
     bool m_initialisee = false;
     bool m_bloque = false;
+    int m_periodeAnnee = 0;      // derniere periode globale vue : la page la suit quand elle change
+    int m_periodeMois = 0;
 };
 
 // ---- Page 3 : comptes -----------------------------------------------------------
@@ -107,6 +109,7 @@ private slots:
     void restaurer();
     void chargerDemo();
     void reinitialiser();
+    void chargerPrototype();
 private:
     int m_annee;
 };

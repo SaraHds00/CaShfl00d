@@ -17,6 +17,7 @@ public:
 
 signals:
     void message(const QString& texte);
+    void naviguer(int indexPage);      // demande a la fenetre principale d'afficher une autre page
 
 protected:
     FinanceController* m_ctrl;

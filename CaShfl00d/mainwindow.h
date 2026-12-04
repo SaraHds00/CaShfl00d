@@ -16,6 +16,7 @@ class QComboBox;
 class QLabel;
 class QListWidget;
 class QStackedWidget;
+class QTimer;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -24,7 +25,9 @@ public:
     explicit MainWindow(const QString& cheminBase = QString(), QWidget* parent = nullptr);
 
     FinanceController* controleur() { return &m_ctrl; }
-    void afficherPage(int index);
+
+public slots:
+    void afficherPage(int index);               // slot : connecte au signal naviguer() des pages
 
 private slots:
     void rafraichirTout();                       // connecte a donneesActualisees() et aux selecteurs de periode
@@ -33,10 +36,16 @@ private slots:
     void nouvelleCategorie();
     void afficherMessage(const QString& texte);
     void afficherErreur(const QString& texte);
+    void majMenuActif(int ligne);                // surligne l'entree de menu choisie (fond vert)
+    void restaurerEtat();                        // remet le message Pret dans la barre d etat
+    void afficherManuel();
+    void afficherAPropos();
 
 private:
     QWidget* creerBarreLaterale();
     void creerBarreOutils();
+    void creerMenus();
+    void creerBarreEtat();
     int annee() const;
     int mois() const;
 
@@ -45,6 +54,8 @@ private:
     QListWidget* m_listeComptes = nullptr;
     QLabel* m_patrimoine = nullptr;
     QStackedWidget* m_pages = nullptr;
+    QLabel* m_etat = nullptr;                    // message de la barre d etat (a gauche)
+    QTimer* m_minuterie = nullptr;
     QComboBox* m_comboAnnee = nullptr;
     QComboBox* m_comboMois = nullptr;
     QList<PageBase*> m_listePages;

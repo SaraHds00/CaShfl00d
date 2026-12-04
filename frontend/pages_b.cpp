@@ -1,6 +1,7 @@
 #include "pages.h"
 
 #include "actions.h"
+#include "demoprototype.h"
 #include "format.h"
 #include "ui_helpers.h"
 
@@ -290,9 +291,12 @@ PageDonnees::PageDonnees(FinanceController* c, QWidget* parent) : PageBase(c, pa
     QLabel* td = new QLabel(QStringLiteral("Remplit une base vide avec 3 comptes et une ann\u00e9e d'op\u00e9rations d'exemple."), gd);
     td->setObjectName(QStringLiteral("sousTitre"));
     QPushButton* bDemo = creerBouton(QStringLiteral("Charger la d\u00e9mo"), QString(), gd);
+    QPushButton* bProto = creerBouton(QStringLiteral("Exemple du prototype"), QString(), gd);
     ld->addWidget(td, 1);
     ld->addWidget(bDemo);
+    ld->addWidget(bProto);
     connect(bDemo, SIGNAL(clicked()), this, SLOT(chargerDemo()));
+    connect(bProto, SIGNAL(clicked()), this, SLOT(chargerPrototype()));
     principal->addWidget(gd);
 
     // --- zone dangereuse ---
@@ -348,6 +352,19 @@ void PageDonnees::chargerDemo()
     }
     if (m_ctrl->chargerDonneesDemo(m_annee)) emit message(QStringLiteral("Donn\u00e9es de d\u00e9monstration charg\u00e9es."));
     else QMessageBox::warning(this, QStringLiteral("D\u00e9monstration"), m_ctrl->derniereErreur());
+}
+
+void PageDonnees::chargerPrototype()
+{
+    if (!m_ctrl->getComptes().isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("Exemple du prototype"),
+                                 QStringLiteral("L'exemple s'ajoute \u00e0 une base vide.\n"
+                                                "R\u00e9initialisez d'abord les donn\u00e9es si vous le souhaitez."));
+        return;
+    }
+    if (DemoPrototype::charger(m_ctrl))
+        emit message(QStringLiteral("Exemple charg\u00e9 : s\u00e9lectionnez Novembre %1 dans la p\u00e9riode.").arg(DemoPrototype::annee()));
+    else QMessageBox::warning(this, QStringLiteral("Exemple du prototype"), m_ctrl->derniereErreur());
 }
 
 void PageDonnees::reinitialiser()

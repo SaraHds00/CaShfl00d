@@ -3,6 +3,8 @@
 
 // Petites fonctions d'affichage partagees par toutes les pages.
 
+#include "Models.h"
+
 #include <QChar>
 #include <QString>
 #include <QtGlobal>
@@ -30,6 +32,19 @@ inline QString nomMois(int mois)
     static const char *noms[] = { "Janvier", "F\xc3\xa9vrier", "Mars", "Avril", "Mai", "Juin", "Juillet",
                                   "Ao\xc3\xbbt", "Septembre", "Octobre", "Novembre", "D\xc3\xa9" "cembre" };
     return (mois >= 1 && mois <= 12) ? QString::fromUtf8(noms[mois - 1]) : QString();
+}
+
+// Libelle du type de compte (barre laterale, cartes de comptes).
+inline QString nomTypeCompte(TypeCompte type)
+{
+    switch (type) {
+    case TypeCompte::MtnMobileMoney: return QStringLiteral("Mobile Money");
+    case TypeCompte::Epargne:        return QStringLiteral("\u00c9pargne");
+    case TypeCompte::Portefeuille:   return QStringLiteral("Portefeuille");
+    case TypeCompte::Banque:         return QStringLiteral("Banque");
+    case TypeCompte::Autre:          return QStringLiteral("Autre");
+    }
+    return QString();
 }
 
 #endif // FORMAT_H

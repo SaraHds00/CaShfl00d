@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QProgressBar>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -69,84 +70,146 @@ QColor couleurCategorie(const Transaction& t)
 // ============================================================================
 PageTableauDeBord::PageTableauDeBord(FinanceController* c, QWidget* parent) : PageBase(c, parent)
 {
-    QVBoxLayout* principal = new QVBoxLayout(this);
-    principal->setContentsMargins(24, 20, 24, 20);
+    QVBoxLayout* exterieur = new QVBoxLayout(this);
+    exterieur->setContentsMargins(0, 0, 0, 0);
+    QScrollArea* defilement = new QScrollArea(this);
+    defilement->setWidgetResizable(true);
+    defilement->setFrameShape(QFrame::NoFrame);
+    exterieur->addWidget(defilement);
+
+    QWidget* contenu = new QWidget;
+    defilement->setWidget(contenu);
+    QVBoxLayout* principal = new QVBoxLayout(contenu);
+    principal->setContentsMargins(28, 24, 28, 24);
     principal->setSpacing(16);
 
-    m_titre = new QLabel(this);
-    m_titre->setObjectName(QStringLiteral("titrePage"));
-    principal->addWidget(m_titre);
+    QLabel* titre = new QLabel(QStringLiteral("Tableau de bord financier"), contenu);
+    titre->setObjectName(QStringLiteral("titrePage"));
+    QLabel* sousTitre = new QLabel(QStringLiteral("Synth\u00e8se en temps r\u00e9el de vos comptes, d\u00e9penses par cat\u00e9gorie et plafonds budg\u00e9taires."), contenu);
+    sousTitre->setObjectName(QStringLiteral("sousTitre"));
+    principal->addWidget(titre);
+    principal->addWidget(sousTitre);
 
-    // --- 4 cartes KPI ---
+    // --- 4 cartes KPI : titre, valeur, note ---
     QHBoxLayout* kpis = new QHBoxLayout;
     kpis->setSpacing(14);
-    auto creerKpi = [&](const QString& titre, QLabel*& valeur) {
-        QFrame* carte = creerCarte(this);
+    auto creerKpi = [&](const QString& titreKpi, const QString& note, QLabel*& valeur) {
+        QFrame* carte = creerCarte(contenu);
         QVBoxLayout* l = new QVBoxLayout(carte);
         l->setContentsMargins(16, 14, 16, 14);
-        QLabel* t = new QLabel(titre, carte);
+        l->setSpacing(4);
+        QLabel* t = new QLabel(titreKpi, carte);
         t->setObjectName(QStringLiteral("titreKpi"));
         valeur = new QLabel(QStringLiteral("\u2014"), carte);
         valeur->setObjectName(QStringLiteral("valeurKpi"));
+        QLabel* n = new QLabel(note, carte);
+        n->setObjectName(QStringLiteral("noteKpi"));
+        if (note.startsWith(QStringLiteral("\u2713"))) n->setStyleSheet(QStringLiteral("color:#059669;"));
         l->addWidget(t);
         l->addWidget(valeur);
-        kpis->addWidget(carte);
+        l->addWidget(n);
+        kpis->addWidget(carte, 1);
     };
-    creerKpi(QStringLiteral("Solde global"), m_kpiSolde);
-    creerKpi(QStringLiteral("Revenus du mois"), m_kpiRevenus);
-    creerKpi(QStringLiteral("D\u00e9penses du mois"), m_kpiDepenses);
-    creerKpi(QStringLiteral("Alertes budget"), m_kpiAlertes);
+    creerKpi(QStringLiteral("SOLDE GLOBAL"), QStringLiteral("\u2713 Synchronis\u00e9 SQLite"), m_kpiSolde);
+    creerKpi(QStringLiteral("REVENUS DU MOIS"), QStringLiteral("Entr\u00e9es enregistr\u00e9es"), m_kpiRevenus);
+    creerKpi(QStringLiteral("D\u00c9PENSES DU MOIS"), QStringLiteral("Sorties enregistr\u00e9es"), m_kpiDepenses);
+    creerKpi(QStringLiteral("BUDGETS EN ALERTE"), QStringLiteral("Plafonds \u2265 85 % atteints"), m_kpiAlertes);
     principal->addLayout(kpis);
 
-    // --- budgets (gauche) + dernieres operations (droite) ---
-    QHBoxLayout* bas = new QHBoxLayout;
-    bas->setSpacing(14);
+    // --- repartition (gauche) + plafonds (droite) ---
+    QHBoxLayout* milieu = new QHBoxLayout;
+    milieu->setSpacing(14);
+    auto creerCarteListe = [&](const QString& titreCarte, QVBoxLayout*& liste) {
+        QFrame* carte = creerCarte(contenu);
+        QVBoxLayout* l = new QVBoxLayout(carte);
+        l->setContentsMargins(18, 16, 18, 16);
+        l->setSpacing(10);
+        QLabel* t = new QLabel(titreCarte, carte);
+        t->setObjectName(QStringLiteral("titreCarte"));
+        l->addWidget(t);
+        liste = new QVBoxLayout;
+        liste->setSpacing(8);
+        l->addLayout(liste);
+        l->addStretch(1);
+        milieu->addWidget(carte, 1);
+    };
+    creerCarteListe(QStringLiteral("R\u00e9partition des D\u00e9penses par Cat\u00e9gorie"), m_repartition);
+    creerCarteListe(QStringLiteral("\u00c9tat des Plafonds Budg\u00e9taires"), m_budgets);
+    principal->addLayout(milieu);
 
-    QFrame* carteBudgets = creerCarte(this);
-    QVBoxLayout* lb = new QVBoxLayout(carteBudgets);
-    lb->setContentsMargins(16, 14, 16, 14);
-    QLabel* tb = new QLabel(QStringLiteral("<b>Budgets du mois</b>"), carteBudgets);
-    lb->addWidget(tb);
-    m_budgets = new QVBoxLayout;
-    m_budgets->setSpacing(10);
-    lb->addLayout(m_budgets);
-    lb->addStretch(1);
-    bas->addWidget(carteBudgets, 1);
-
-    QFrame* carteOps = creerCarte(this);
+    // --- 5 dernieres operations ---
+    QFrame* carteOps = creerCarte(contenu);
     QVBoxLayout* lo = new QVBoxLayout(carteOps);
-    lo->setContentsMargins(16, 14, 16, 14);
-    lo->addWidget(new QLabel(QStringLiteral("<b>Derni\u00e8res op\u00e9rations</b>"), carteOps));
-    m_dernieres = new QTableWidget(0, 4, carteOps);
-    m_dernieres->setHorizontalHeaderLabels({ QStringLiteral("Date"), QStringLiteral("Description"),
-                                             QStringLiteral("Compte"), QStringLiteral("Montant") });
+    lo->setContentsMargins(18, 16, 18, 16);
+    QHBoxLayout* enteteOps = new QHBoxLayout;
+    QLabel* tOps = new QLabel(QStringLiteral("5 Derni\u00e8res Op\u00e9rations"), carteOps);
+    tOps->setObjectName(QStringLiteral("titreCarte"));
+    QPushButton* voirTout = creerBouton(QStringLiteral("Voir tout \u2192"), QStringLiteral("lien"), carteOps);
+    connect(voirTout, &QPushButton::clicked, this, [this]() { emit naviguer(1); });
+    enteteOps->addWidget(tOps);
+    enteteOps->addStretch(1);
+    enteteOps->addWidget(voirTout);
+    lo->addLayout(enteteOps);
+
+    m_dernieres = new QTableWidget(0, 5, carteOps);
+    m_dernieres->setObjectName(QStringLiteral("tableApercu"));
+    m_dernieres->setHorizontalHeaderLabels({ QStringLiteral("Date"), QStringLiteral("Compte"), QStringLiteral("Cat\u00e9gorie"),
+                                             QStringLiteral("Description"), QStringLiteral("Montant") });
     configurerTable(m_dernieres);
     m_dernieres->setFocusPolicy(Qt::NoFocus);
     m_dernieres->setSelectionMode(QAbstractItemView::NoSelection);
-    m_dernieres->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_dernieres->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_dernieres->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_dernieres->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_dernieres->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    m_dernieres->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    m_dernieres->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    m_dernieres->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     lo->addWidget(m_dernieres);
-    bas->addWidget(carteOps, 1);
-
-    principal->addLayout(bas, 1);
+    principal->addWidget(carteOps);
+    principal->addStretch(1);
 }
 
 void PageTableauDeBord::rafraichir(int annee, int mois)
 {
-    m_titre->setText(QStringLiteral("Tableau de bord \u2014 %1 %2").arg(nomMois(mois)).arg(annee));
-
     const double solde = m_ctrl->calculerSoldeTotal();
     const BilanPeriode bilan = m_ctrl->calculerBilanMois(annee, mois);
     m_kpiSolde->setText(formatMontant(solde));
     m_kpiSolde->setStyleSheet(QStringLiteral("color:%1;").arg(solde < 0 ? "#dc2626" : "#111827"));
-    m_kpiRevenus->setText(formatMontant(bilan.totalRevenus));
-    m_kpiRevenus->setStyleSheet(QStringLiteral("color:#059669;"));
-    m_kpiDepenses->setText(formatMontant(bilan.totalDepenses));
-    m_kpiDepenses->setStyleSheet(QStringLiteral("color:#dc2626;"));
+    m_kpiRevenus->setText(QStringLiteral("+ ") + formatMontant(bilan.totalRevenus));
+    m_kpiRevenus->setStyleSheet(QStringLiteral("color:#2563eb;"));
+    m_kpiDepenses->setText(QStringLiteral("- ") + formatMontant(bilan.totalDepenses));
+    m_kpiDepenses->setStyleSheet(QStringLiteral("color:#e11d48;"));
 
-    // --- budgets ---
+    // --- repartition des depenses du mois par categorie ---
+    viderLayout(m_repartition);
+    const QDate debut(annee, mois, 1);
+    const QDate fin = debut.addMonths(1).addDays(-1);
+    const QVector<RepartitionCategorie> parts = m_ctrl->calculerRepartitionDepenses(debut, fin);
+    for (const RepartitionCategorie& r : parts) {
+        QHBoxLayout* ligne = new QHBoxLayout;
+        QLabel* nom = new QLabel(QStringLiteral("<span style='color:%1'>\u25CF</span>&nbsp; %2")
+                                     .arg(r.codeCouleur.isEmpty() ? QStringLiteral("#6b7280") : r.codeCouleur,
+                                          r.nomCategorie.isEmpty() ? QStringLiteral("Sans cat\u00e9gorie") : r.nomCategorie.toHtmlEscaped()));
+        QLabel* montant = new QLabel(QStringLiteral("<b>%1 (%2 %)</b>").arg(formatMontant(r.montantTotal)).arg(qRound(r.pourcentage)));
+        ligne->addWidget(nom);
+        ligne->addStretch(1);
+        ligne->addWidget(montant);
+        m_repartition->addLayout(ligne);
+        QProgressBar* b = new QProgressBar;
+        b->setRange(0, 100);
+        b->setValue(qRound(r.pourcentage));
+        b->setTextVisible(false);
+        b->setFixedHeight(8);
+        b->setStyleSheet(styleBarreCouleur(r.codeCouleur.isEmpty() ? QStringLiteral("#6b7280") : r.codeCouleur));
+        m_repartition->addWidget(b);
+    }
+    if (parts.isEmpty()) {
+        QLabel* vide = new QLabel(QStringLiteral("Aucune d\u00e9pense enregistr\u00e9e sur cette p\u00e9riode."));
+        vide->setObjectName(QStringLiteral("sousTitre"));
+        m_repartition->addWidget(vide);
+    }
+
+    // --- etat des plafonds budgetaires ---
     viderLayout(m_budgets);
     int alertes = 0;
     int nbBudgets = 0;
@@ -155,17 +218,20 @@ void PageTableauDeBord::rafraichir(int annee, int mois)
         if (e.plafondMensuel <= 0.0) continue;
         ++nbBudgets;
         if (e.statut != QLatin1String("normal")) ++alertes;
-        QLabel* l = new QLabel(QStringLiteral("%1  \u2014  %2 / %3  (%4 %)")
-                                   .arg(e.nomCategorie, formatMontant(e.depensesMois, false),
-                                        formatMontant(e.plafondMensuel))
-                                   .arg(qRound(e.tauxConsommation)));
+        QHBoxLayout* ligne = new QHBoxLayout;
+        QLabel* nom = new QLabel(QStringLiteral("<b>%1</b>").arg(e.nomCategorie.toHtmlEscaped()));
+        QLabel* valeurs = new QLabel(QStringLiteral("%1 / %2").arg(formatMontant(e.depensesMois), formatMontant(e.plafondMensuel)));
+        valeurs->setObjectName(QStringLiteral("sousTitre"));
+        ligne->addWidget(nom);
+        ligne->addStretch(1);
+        ligne->addWidget(valeurs);
+        m_budgets->addLayout(ligne);
         QProgressBar* b = new QProgressBar;
         b->setRange(0, 100);
         b->setValue(qMin(100, qRound(e.tauxConsommation)));
         b->setTextVisible(false);
-        b->setFixedHeight(10);
+        b->setFixedHeight(8);
         b->setStyleSheet(styleBarre(e.statut));
-        m_budgets->addWidget(l);
         m_budgets->addWidget(b);
     }
     if (nbBudgets == 0) {
@@ -173,21 +239,42 @@ void PageTableauDeBord::rafraichir(int annee, int mois)
         vide->setObjectName(QStringLiteral("sousTitre"));
         m_budgets->addWidget(vide);
     }
-    m_kpiAlertes->setText(alertes == 0 ? QStringLiteral("Aucune")
-                                       : QStringLiteral("%1 budget(s)").arg(alertes));
+    m_kpiAlertes->setText(alertes == 0 ? QStringLiteral("Aucune alerte")
+                                       : (alertes == 1 ? QStringLiteral("1 Alerte") : QStringLiteral("%1 Alertes").arg(alertes)));
     m_kpiAlertes->setStyleSheet(QStringLiteral("color:%1;").arg(alertes == 0 ? "#059669" : "#d97706"));
 
     // --- 5 dernieres operations ---
     const QVector<Transaction> toutes = m_ctrl->getTransactions();     // deja triees : plus recentes d'abord
     const int n = qMin(5, toutes.size());
+    for (int r = 0; r < m_dernieres->rowCount(); ++r) {        // retire les anciennes pastilles
+        if (QWidget* ancien = m_dernieres->cellWidget(r, 2)) {
+            ancien->hide();
+            m_dernieres->removeCellWidget(r, 2);
+        }
+    }
+    m_dernieres->clearContents();
     m_dernieres->setRowCount(n);
     for (int i = 0; i < n; ++i) {
         const Transaction& t = toutes.at(i);
         m_dernieres->setItem(i, 0, creerItem(t.date.toString(QStringLiteral("dd/MM/yyyy"))));
-        m_dernieres->setItem(i, 1, creerItem(t.description.isEmpty() ? QStringLiteral("\u2014") : t.description));
-        m_dernieres->setItem(i, 2, creerItem(t.compteNom));
-        m_dernieres->setItem(i, 3, creerItem(montantSigne(t), couleurMontant(t), Qt::AlignRight | Qt::AlignVCenter));
+        m_dernieres->setItem(i, 1, creerItem(t.compteNom));
+        if (t.categorieNom.isEmpty()) {
+            m_dernieres->setItem(i, 2, creerItem(QStringLiteral("\u2014")));
+        } else {
+            QWidget* cellule = new QWidget;
+            QHBoxLayout* lc = new QHBoxLayout(cellule);
+            lc->setContentsMargins(4, 0, 4, 0);
+            QLabel* pastille = new QLabel(QStringLiteral("\u25CF ") + t.categorieNom);
+            pastille->setStyleSheet(stylePastille(t.categorieCouleur));
+            lc->addWidget(pastille, 0, Qt::AlignVCenter);
+            lc->addStretch(1);
+            m_dernieres->setCellWidget(i, 2, cellule);
+        }
+        m_dernieres->setItem(i, 3, creerItem(t.description.isEmpty() ? QStringLiteral("\u2014") : t.description));
+        m_dernieres->setItem(i, 4, creerItem(montantSigne(t), couleurMontant(t), Qt::AlignRight | Qt::AlignVCenter));
     }
+    // Hauteur exacte (pas de defilement interne : c'est la page qui defile).
+    m_dernieres->setFixedHeight(m_dernieres->horizontalHeader()->height() + qMax(1, n) * m_dernieres->verticalHeader()->defaultSectionSize() + 4);
 }
 
 // ============================================================================
@@ -289,8 +376,10 @@ void PageTransactions::rafraichir(int annee, int mois)
 {
     m_bloque = true;                                    // pas de recalcul pendant la reconstruction des listes
     remplirListes();
-    if (!m_initialisee) {                               // premiere fois : on part de la periode globale
+    if (!m_initialisee || annee != m_periodeAnnee || mois != m_periodeMois) {   // la page suit la periode globale
         m_initialisee = true;
+        m_periodeAnnee = annee;
+        m_periodeMois = mois;
         int i = m_annee->findData(annee);
         if (i >= 0) m_annee->setCurrentIndex(i);
         m_mois->setCurrentIndex(m_mois->findData(mois));
