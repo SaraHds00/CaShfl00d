@@ -85,6 +85,11 @@ public:
     bool restaurerBase(const QString& cheminSource);
     bool chargerDonneesDemo(int annee);
 
+    // --- Import par lot : tout ou rien (transaction SQL englobante, utilisee par ImportExportService) ---
+    bool commencerLot();
+    bool validerLot();                                // false si une etape a echoue : la base a alors tout annule
+    void annulerLot();
+
 signals:
     void donneesActualisees();                        // a connecter au rafraichissement de l'UI
     void erreurSurvenue(const QString& message);

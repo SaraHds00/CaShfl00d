@@ -231,6 +231,16 @@ void MainWindow::majMenuActif(int ligne)
 void MainWindow::creerMenus()
 {
     QMenu* fichier = menuBar()->addMenu(QStringLiteral("&Fichier"));
+    PageDonnees* pageDonnees = qobject_cast<PageDonnees*>(m_listePages.at(5));
+    if (pageDonnees) {
+        QAction* importer = fichier->addAction(QStringLiteral("Importer des transactions\u2026"));
+        connect(importer, SIGNAL(triggered()), pageDonnees, SLOT(importer()));
+        QMenu* exporter = fichier->addMenu(QStringLiteral("Exporter"));
+        connect(exporter->addAction(QStringLiteral("Au format CSV\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterCsv()));
+        connect(exporter->addAction(QStringLiteral("Au format JSON\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterJson()));
+        connect(exporter->addAction(QStringLiteral("Au format XML\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterXml()));
+        fichier->addSeparator();
+    }
     QAction* donnees = fichier->addAction(QStringLiteral("Donn\u00e9es && outils\u2026"));
     connect(donnees, &QAction::triggered, this, [this]() { afficherPage(5); });
     fichier->addSeparator();

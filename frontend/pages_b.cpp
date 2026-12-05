@@ -2,6 +2,7 @@
 
 #include "actions.h"
 #include "demoprototype.h"
+#include "ImportExportService.h"
 #include "format.h"
 #include "theme.h"
 #include "ui_helpers.h"
@@ -9,6 +10,7 @@
 #include <QColorDialog>
 #include <QDate>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -273,6 +275,27 @@ PageDonnees::PageDonnees(FinanceController* c, QWidget* parent) : PageBase(c, pa
     titre->setObjectName(QStringLiteral("titrePage"));
     principal->addWidget(titre);
 
+    // --- import / export : CSV, JSON, XML ---
+    QGroupBox* gi = new QGroupBox(QStringLiteral("Import / Export"), this);
+    QHBoxLayout* li = new QHBoxLayout(gi);
+    QLabel* ti = new QLabel(QStringLiteral("\u00c9changez vos transactions avec un tableur ou une autre application (doublons ignor\u00e9s, import tout ou rien)."), gi);
+    ti->setObjectName(QStringLiteral("sousTitre"));
+    ti->setWordWrap(true);
+    QPushButton* bCsv = creerBouton(QStringLiteral("Exporter CSV"), QString(), gi);
+    QPushButton* bJson = creerBouton(QStringLiteral("Exporter JSON"), QString(), gi);
+    QPushButton* bXml = creerBouton(QStringLiteral("Exporter XML"), QString(), gi);
+    QPushButton* bImport = creerBouton(QStringLiteral("Importer\u2026"), QStringLiteral("primaire"), gi);
+    li->addWidget(ti, 1);
+    li->addWidget(bCsv);
+    li->addWidget(bJson);
+    li->addWidget(bXml);
+    li->addWidget(bImport);
+    connect(bCsv, SIGNAL(clicked()), this, SLOT(exporterCsv()));
+    connect(bJson, SIGNAL(clicked()), this, SLOT(exporterJson()));
+    connect(bXml, SIGNAL(clicked()), this, SLOT(exporterXml()));
+    connect(bImport, SIGNAL(clicked()), this, SLOT(importer()));
+    principal->addWidget(gi);
+
     // --- apparence : theme clair / sombre et couleur d'accentuation ---
     QGroupBox* ga = new QGroupBox(QStringLiteral("Apparence"), this);
     QHBoxLayout* la = new QHBoxLayout(ga);
@@ -375,6 +398,65 @@ void PageDonnees::chargerDemo()
     }
     if (m_ctrl->chargerDonneesDemo(m_annee)) emit message(QStringLiteral("Donn\u00e9es de d\u00e9monstration charg\u00e9es."));
     else QMessageBox::warning(this, QStringLiteral("D\u00e9monstration"), m_ctrl->derniereErreur());
+}
+
+void PageDonnees::exporterCsv() { exporterVers(static_cast<int>(ImportExportService::Format::Csv)); }
+void PageDonnees::exporterJson() { exporterVers(static_cast<int>(ImportExportService::Format::Json)); }
+void PageDonnees::exporterXml() { exporterVers(static_cast<int>(ImportExportService::Format::Xml)); }
+
+void PageDonnees::exporterVers(int numeroFormat)
+{
+    const ImportExportService::Format format = static_cast<ImportExportService::Format>(numeroFormat);
+    const QString nom = ImportExportService::nomFormat(format);
+    const QString defaut = QStringLiteral("cashfl00d-export-%1.%2")
+                               .arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")), ImportExportService::extension(format));
+    QString chemin = QFileDialog::getSaveFileName(this, QStringLiteral("Exporter en %1").arg(nom), defaut,
+                                                  QStringLiteral("Fichier %1 (*.%2)").arg(nom, ImportExportService::extension(format)));
+    if (chemin.isEmpty()) return;
+    if (!chemin.endsWith(QLatin1Char('.') + ImportExportService::extension(format), Qt::CaseInsensitive))
+        chemin += QLatin1Char('.') + ImportExportService::extension(format);
+    QString erreur;
+    ImportExportService service(m_ctrl);
+    if (service.exporter(chemin, format, &erreur))
+        emit message(QStringLiteral("Export %1 enregistr\u00e9 : %2").arg(nom, QFileInfo(chemin).fileName()));
+    else
+        QMessageBox::warning(this, QStringLiteral("Export"), erreur);
+}
+
+void PageDonnees::importer()
+{
+    const QString chemin = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Importer des transactions"), QString(),
+        QStringLiteral("Fichiers Ca$hfl00d (*.csv *.json *.xml);;CSV (*.csv);;JSON (*.json);;XML (*.xml)"));
+    if (chemin.isEmpty()) return;
+    ImportExportService::Format format;
+    if (!ImportExportService::formatDepuisChemin(chemin, &format)) {
+        QMessageBox::warning(this, QStringLiteral("Import"),
+                             QStringLiteral("Format non reconnu : utilisez un fichier .csv, .json ou .xml."));
+        return;
+    }
+    const QMessageBox::StandardButton rep = QMessageBox::question(
+        this, QStringLiteral("Importer"),
+        QStringLiteral("Les donn\u00e9es du fichier \u00ab %1 \u00bb seront ajout\u00e9es \u00e0 la base actuelle "
+                       "(les doublons sont ignor\u00e9s, les comptes et cat\u00e9gories inconnus sont cr\u00e9\u00e9s).\n\n"
+                       "Pensez \u00e0 faire une sauvegarde avant. Continuer ?").arg(QFileInfo(chemin).fileName()),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (rep != QMessageBox::Yes) return;
+
+    ImportExportService service(m_ctrl);
+    const ImportExportService::ResultatImport r = service.importer(chemin, format);
+    if (r.succes) {
+        QMessageBox::information(this, QStringLiteral("Import"), r.message);
+        emit message(r.message);
+        return;
+    }
+    QString detail = r.message;
+    if (!r.erreurs.isEmpty()) {
+        detail += QStringLiteral("\n\n") + r.erreurs.join(QLatin1Char('\n'));
+        if (r.erreursTotal > r.erreurs.size())
+            detail += QStringLiteral("\n\u2026 et %1 autre(s) erreur(s).").arg(r.erreursTotal - r.erreurs.size());
+    }
+    QMessageBox::warning(this, QStringLiteral("Import"), detail);
 }
 
 void PageDonnees::choisirAccent()

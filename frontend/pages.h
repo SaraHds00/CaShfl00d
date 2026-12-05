@@ -104,6 +104,11 @@ class PageDonnees : public PageBase {
 public:
     explicit PageDonnees(FinanceController* c, QWidget* parent = nullptr);
     void rafraichir(int annee, int mois) override;
+public slots:
+    void importer();                             // import CSV / JSON / XML (format deduit de l'extension)
+    void exporterCsv();
+    void exporterJson();
+    void exporterXml();
 signals:
     void themeDemande(bool sombre);              // la fenetre principale applique le theme
     void accentDemande(const QString& couleur);  // "" = couleur par defaut
@@ -115,6 +120,7 @@ private slots:
     void reinitialiser();
     void chargerPrototype();
 private:
+    void exporterVers(int format);               // format : ImportExportService::Format
     int m_annee;
 };
 
