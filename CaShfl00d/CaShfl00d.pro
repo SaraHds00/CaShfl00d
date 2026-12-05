@@ -11,6 +11,7 @@ INCLUDEPATH += ../backend ../src/db ../frontend
 
 SOURCES += \
     ../backend/FinanceController.cpp \
+    ../backend/ImportExportService.cpp \
     ../src/db/databasemanager.cpp \
     ../frontend/actions.cpp \
     ../frontend/dialogs.cpp \
@@ -22,6 +23,7 @@ SOURCES += \
 
 HEADERS += \
     ../backend/FinanceController.h \
+    ../backend/ImportExportService.h \
     ../backend/Models.h \
     ../src/db/databasemanager.h \
     ../src/db/dbmodels.h \

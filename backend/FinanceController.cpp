@@ -515,3 +515,10 @@ bool FinanceController::chargerDonneesDemo(int annee)
 {
     return finir(m_db.chargerDonneesDemo(annee));
 }
+
+// ============================================================================
+//  Import par lot (tout ou rien)
+// ============================================================================
+bool FinanceController::commencerLot() { return m_db.commencerTransaction(); }
+bool FinanceController::validerLot() { return m_db.validerTransaction(); }
+void FinanceController::annulerLot() { m_db.annulerTransaction(); }
