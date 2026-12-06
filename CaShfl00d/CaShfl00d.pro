@@ -15,6 +15,7 @@ SOURCES += \
     ../src/db/databasemanager.cpp \
     ../frontend/actions.cpp \
     ../frontend/dialogs.cpp \
+    ../frontend/manuel.cpp \
     ../frontend/pages_a.cpp \
     ../frontend/pages_b.cpp \
     ../frontend/theme.cpp \
@@ -30,6 +31,7 @@ HEADERS += \
     ../frontend/actions.h \
     ../frontend/demoprototype.h \
     ../frontend/dialogs.h \
+    ../frontend/manuel.h \
     ../frontend/format.h \
     ../frontend/pagebase.h \
     ../frontend/pages.h \

@@ -32,7 +32,7 @@ target_link_libraries(tst_importexport PRIVATE ${LIBS})
 
 add_executable(tst_mainwindow tst_mainwindow.cpp ../CaShfl00d/mainwindow.cpp
     ../backend/FinanceController.cpp ../backend/ImportExportService.cpp ../src/db/databasemanager.cpp
-    ../frontend/actions.cpp ../frontend/dialogs.cpp ../frontend/pages_a.cpp ../frontend/pages_b.cpp ../frontend/theme.cpp
+    ../frontend/actions.cpp ../frontend/dialogs.cpp ../frontend/manuel.cpp ../frontend/pages_a.cpp ../frontend/pages_b.cpp ../frontend/theme.cpp
     ../frontend/pages.h ../frontend/pagebase.h)   # en-tetes a moc (pas de .cpp du meme nom)
 target_link_libraries(tst_mainwindow PRIVATE ${WIDGET_LIBS})
 

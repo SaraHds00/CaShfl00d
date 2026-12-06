@@ -1,4 +1,5 @@
 #include <QComboBox>
+#include <QTextBrowser>
 #include <QLabel>
 #include <QPushButton>
 #include <QListWidget>
@@ -8,6 +9,7 @@
 
 #include "demoprototype.h"
 #include "mainwindow.h"
+#include "manuel.h"
 #include "theme.h"
 
 // Test de fumee de l'interface : la fenetre se construit, chaque page s'affiche
@@ -89,6 +91,19 @@ private slots:
         QCOMPARE(comptes->count(), 3);
 
         for (int i = 0; i < 6; ++i) { w.afficherPage(i); QCoreApplication::processEvents(); }
+    }
+
+    void manuelDetailleEtCoherentAvecLInterface()
+    {
+        const QString html = ManuelUtilisation::html();
+        QVERIFY(html.size() > 8000);                                     // manuel detaille
+        for (const char *mot : { "Barre latérale", "Barre d'outils", "Zone principale", "Barre d'état", "Premiers pas",
+                                 "Tableau de bord", "Transactions", "Comptes", "Récurrences", "Données", "Importer", "Mode Sombre" })
+            QVERIFY2(html.contains(QString::fromUtf8(mot)), mot);
+        QTextBrowser lecteur;
+        lecteur.setHtml(html);
+        QVERIFY(lecteur.toPlainText().contains("Manuel d'utilisation de Ca$hfl00d"));
+        lecteur.scrollToAnchor("pages");                                 // le sommaire pointe vers des ancres existantes
     }
 
     void themeSombreEtAccent()

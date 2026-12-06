@@ -164,6 +164,7 @@ QStatusBar QLabel { color: @texte@; }
 QLabel#etiquetteGroupe { color: @doux@; font-family: Consolas, "Courier New", monospace; font-size: 12px; }
 QGroupBox { background: @carte@; border: 1px solid @bordure@; border-radius: 10px; margin-top: 14px; padding: 14px; font-weight: bold; color: @texte@; }
 QGroupBox::title { subcontrol-origin: margin; left: 14px; padding: 0 6px; color: @texte@; }
+QTextBrowser { background: @carte@; color: @texte@; border: 1px solid @bordure@; border-radius: 8px; padding: 8px; }
 QToolTip { background: @carte@; color: @texte@; border: 1px solid @bordure@; }
 )CSS");
 
