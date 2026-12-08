@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(DatabaseModule LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 if(MSVC)
@@ -9,6 +8,11 @@ if(MSVC)
 endif()
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Sql Test)
+if(QT_VERSION_MAJOR EQUAL 5)
+    set(CMAKE_CXX_STANDARD 11)      # meme standard que le .pro de l'application
+else()
+    set(CMAKE_CXX_STANDARD 17)
+endif()
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Sql Test)
 
 add_executable(tst_databasemanager

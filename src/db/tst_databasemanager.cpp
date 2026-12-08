@@ -91,7 +91,7 @@ private slots:
         QCOMPARE(compte("   "), -1);                           // nom vide
         QVERIFY(compte("Unique") > 0);
         QCOMPARE(compte("Unique"), -1);                        // doublon (UNIQUE)
-        QVERIFY(db->derniereErreur().contains("existe deja"));
+        QVERIFY(db->derniereErreur().contains(QStringLiteral("existe d\u00e9j\u00e0")));
         QVERIFY(spy.count() >= 2);
     }
 

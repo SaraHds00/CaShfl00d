@@ -213,14 +213,15 @@ void PageRecurrences::rafraichir(int, int)
         else if (jours <= 7)  { etat = QStringLiteral("Dans %1 j").arg(jours); couleur = QColor(Theme::orange()); }
         else                  { etat = QStringLiteral("Planifi\u00e9e");  couleur = QColor(Theme::vert()); }
 
-        auto item = [](const QString& t, Qt::Alignment a = Qt::AlignLeft | Qt::AlignVCenter) {
+        auto itemAligne = [](const QString& t, Qt::Alignment a) {
             QTableWidgetItem* it = new QTableWidgetItem(t);
             it->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
             it->setTextAlignment(a);
             return it;
         };
+        auto item = [&itemAligne](const QString& t) { return itemAligne(t, Qt::AlignLeft | Qt::AlignVCenter); };
         m_table->setItem(r, 0, item(rec.libelle));
-        QTableWidgetItem* montant = item((revenu ? QStringLiteral("+ ") : QStringLiteral("\u2212 ")) + formatMontant(rec.montant),
+        QTableWidgetItem* montant = itemAligne((revenu ? QStringLiteral("+ ") : QStringLiteral("\u2212 ")) + formatMontant(rec.montant),
                                          Qt::AlignRight | Qt::AlignVCenter);
         montant->setForeground(revenu ? QColor(Theme::vert()) : QColor(Theme::rouge()));
         m_table->setItem(r, 1, montant);
