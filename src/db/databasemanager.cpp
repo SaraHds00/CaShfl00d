@@ -168,7 +168,7 @@ bool DatabaseManager::initialiserBase(const QString &cheminFichier)
         if (!q.exec(QStringLiteral("PRAGMA foreign_keys")) || !q.next() || q.value(0).toInt() != 1) {
             fermer();
             signalerErreur(QStringLiteral("Initialisation"),
-                           QStringLiteral("Impossible d'activer les cles etrangeres."));
+                           QStringLiteral("Impossible d'activer les cl\u00e9s \u00e9trang\u00e8res."));
             return false;
         }
     }
@@ -178,7 +178,7 @@ bool DatabaseManager::initialiserBase(const QString &cheminFichier)
     if (version > VERSION_SCHEMA) {
         fermer();
         signalerErreur(QStringLiteral("Initialisation"),
-                       QStringLiteral("Cette base a \u00e9t\u00e9 cr\u00e9\u00e9e par une version plus recente de l'application."));
+                       QStringLiteral("Cette base a \u00e9t\u00e9 cr\u00e9\u00e9e par une version plus r\u00e9cente de l'application."));
         return false;
     }
 
@@ -1186,11 +1186,11 @@ bool DatabaseManager::sauvegarderVers(const QString &destination)
         return false;
     }
     if (m_profondeurTx > 0) {
-        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Une operation est en cours."));
+        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Une op\u00e9ration est en cours."));
         return false;
     }
     if (QFileInfo(destination).absoluteFilePath() == QFileInfo(m_chemin).absoluteFilePath()) {
-        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("La destination est la base elle-meme."));
+        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("La destination est la base elle-m\u00eame."));
         return false;
     }
     if (QFile::exists(destination) && !QFile::remove(destination)) {

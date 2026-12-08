@@ -317,7 +317,7 @@ bool FinanceController::ajouterTransaction(const Transaction& transaction, QStri
 {
     if (!transaction.estValide()) {
         if (messageErreur) {
-            *messageErreur = QStringLiteral("Transaction invalide : verifiez le compte, le montant et la date.");
+            *messageErreur = QStringLiteral("Transaction invalide : v\u00e9rifiez le compte, le montant et la date.");
         }
         return false;
     }
@@ -330,7 +330,7 @@ bool FinanceController::modifierTransaction(const Transaction& transaction, QStr
 {
     if (!transaction.estValide()) {
         if (messageErreur) {
-            *messageErreur = QStringLiteral("Transaction invalide : verifiez le compte, le montant et la date.");
+            *messageErreur = QStringLiteral("Transaction invalide : v\u00e9rifiez le compte, le montant et la date.");
         }
         return false;
     }
