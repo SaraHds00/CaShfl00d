@@ -408,7 +408,7 @@ bool FinanceController::ajouterTransactionRecurrente(const TransactionRecurrente
 {
     if (!recurrence.estValide()) {
         if (messageErreur) {
-            *messageErreur = QStringLiteral("Recurrence invalide : verifiez le libelle, le compte, le montant et la date.");
+            *messageErreur = QStringLiteral("R\u00e9currence invalide : v\u00e9rifiez le libell\u00e9, le compte, le montant et la date.");
         }
         return false;
     }
@@ -421,7 +421,7 @@ bool FinanceController::modifierTransactionRecurrente(const TransactionRecurrent
 {
     if (!recurrence.estValide()) {
         if (messageErreur) {
-            *messageErreur = QStringLiteral("Recurrence invalide : verifiez le libelle, le compte, le montant et la date.");
+            *messageErreur = QStringLiteral("R\u00e9currence invalide : v\u00e9rifiez le libell\u00e9, le compte, le montant et la date.");
         }
         return false;
     }
@@ -515,3 +515,10 @@ bool FinanceController::chargerDonneesDemo(int annee)
 {
     return finir(m_db.chargerDonneesDemo(annee));
 }
+
+// ============================================================================
+//  Import par lot (tout ou rien)
+// ============================================================================
+bool FinanceController::commencerLot() { return m_db.commencerTransaction(); }
+bool FinanceController::validerLot() { return m_db.validerTransaction(); }
+void FinanceController::annulerLot() { m_db.annulerTransaction(); }

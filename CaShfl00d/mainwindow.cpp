@@ -3,6 +3,7 @@
 #include "actions.h"
 #include "format.h"
 #include "pages.h"
+#include "manuel.h"
 #include "theme.h"
 #include "ui_helpers.h"
 
@@ -12,6 +13,8 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QDialog>
+#include <QTextBrowser>
 #include <QColorDialog>
 #include <QKeySequence>
 #include <QLabel>
@@ -231,6 +234,16 @@ void MainWindow::majMenuActif(int ligne)
 void MainWindow::creerMenus()
 {
     QMenu* fichier = menuBar()->addMenu(QStringLiteral("&Fichier"));
+    PageDonnees* pageDonnees = qobject_cast<PageDonnees*>(m_listePages.at(5));
+    if (pageDonnees) {
+        QAction* importer = fichier->addAction(QStringLiteral("Importer des transactions\u2026"));
+        connect(importer, SIGNAL(triggered()), pageDonnees, SLOT(importer()));
+        QMenu* exporter = fichier->addMenu(QStringLiteral("Exporter"));
+        connect(exporter->addAction(QStringLiteral("Au format CSV\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterCsv()));
+        connect(exporter->addAction(QStringLiteral("Au format JSON\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterJson()));
+        connect(exporter->addAction(QStringLiteral("Au format XML\u2026")), SIGNAL(triggered()), pageDonnees, SLOT(exporterXml()));
+        fichier->addSeparator();
+    }
     QAction* donnees = fichier->addAction(QStringLiteral("Donn\u00e9es && outils\u2026"));
     connect(donnees, &QAction::triggered, this, [this]() { afficherPage(5); });
     fichier->addSeparator();
@@ -374,18 +387,23 @@ void MainWindow::afficherErreur(const QString& texte)
 
 void MainWindow::afficherManuel()
 {
-    QMessageBox::information(this, QStringLiteral("Manuel d'utilisation"), QStringLiteral(
-        "<b>Prise en main</b><br>"
-        "1. Cr\u00e9ez un compte (<i>+ Compte</i>) puis vos cat\u00e9gories et plafonds (<i>+ Budget / Cat\u00e9gorie</i>).<br>"
-        "2. Saisissez vos op\u00e9rations avec <i>+ Nouvelle Transaction</i>.<br>"
-        "3. Choisissez le mois et l'ann\u00e9e en haut \u00e0 droite : toutes les pages suivent cette p\u00e9riode.<br><br>"
-        "<b>Les pages</b><br>"
-        "\u2022 <i>Tableau de bord</i> : soldes, revenus, d\u00e9penses, plafonds et 5 derni\u00e8res op\u00e9rations.<br>"
-        "\u2022 <i>Transactions</i> : recherche et filtres en temps r\u00e9el, modification et suppression.<br>"
-        "\u2022 <i>Comptes</i> : r\u00e9organisation avec \u2191 \u2193, \u00e9dition et suppression.<br>"
-        "\u2022 <i>Budgets &amp; Cat\u00e9gories</i> : barre verte (&lt; 85 %), orange (85-100 %), rouge (&gt; 100 %).<br>"
-        "\u2022 <i>R\u00e9currences</i> : op\u00e9rations p\u00e9riodiques ; <i>Ex\u00e9cuter maintenant</i> g\u00e9n\u00e8re les \u00e9ch\u00e9ances dues.<br>"
-        "\u2022 <i>Donn\u00e9es &amp; Outils</i> : sauvegarde, restauration, donn\u00e9es de d\u00e9monstration, r\u00e9initialisation."));
+    QDialog fenetre(this);
+    fenetre.setWindowTitle(QStringLiteral("Manuel d'utilisation"));
+    fenetre.resize(840, 660);
+    QVBoxLayout* disposition = new QVBoxLayout(&fenetre);
+    QTextBrowser* lecteur = new QTextBrowser(&fenetre);
+    lecteur->document()->setDefaultStyleSheet(
+        QStringLiteral("a { color: %1; } h1 { font-size: 22px; } h2 { font-size: 17px; } h3 { font-size: 14px; }")
+            .arg(Theme::vert()));
+    lecteur->setHtml(ManuelUtilisation::html());       // le sommaire est cliquable (ancres internes)
+    disposition->addWidget(lecteur);
+    QPushButton* fermer = creerBouton(QStringLiteral("Fermer"), QStringLiteral("primaire"), &fenetre);
+    connect(fermer, &QPushButton::clicked, &fenetre, &QDialog::accept);
+    QHBoxLayout* bas = new QHBoxLayout;
+    bas->addStretch(1);
+    bas->addWidget(fermer);
+    disposition->addLayout(bas);
+    fenetre.exec();
 }
 
 void MainWindow::afficherAPropos()

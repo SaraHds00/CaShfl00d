@@ -132,7 +132,7 @@ bool DatabaseManager::initialiserBase(const QString &cheminFichier)
             dossier = QDir::homePath() + QStringLiteral("/.cashfl00d");
         if (!QDir().mkpath(dossier)) {
             signalerErreur(QStringLiteral("Initialisation"),
-                           QStringLiteral("Impossible de creer le dossier de donnees : ") + dossier);
+                           QStringLiteral("Impossible de cr\u00e9er le dossier de donn\u00e9es : ") + dossier);
             return false;
         }
         chemin = dossier + QStringLiteral("/cashfl00d.db");
@@ -143,7 +143,7 @@ bool DatabaseManager::initialiserBase(const QString &cheminFichier)
     if (!QSqlDatabase::isDriverAvailable(QStringLiteral("QSQLITE"))) {
         signalerErreur(QStringLiteral("Initialisation"),
                        QStringLiteral("Le pilote SQLite de Qt (QSQLITE) est introuvable. "
-                                      "Verifiez que le module Qt SQL et ses plugins sont installes."));
+                                      "V\u00e9rifiez que le module Qt SQL et ses plugins sont install\u00e9s."));
         return false;
     }
 
@@ -178,7 +178,7 @@ bool DatabaseManager::initialiserBase(const QString &cheminFichier)
     if (version > VERSION_SCHEMA) {
         fermer();
         signalerErreur(QStringLiteral("Initialisation"),
-                       QStringLiteral("Cette base a ete creee par une version plus recente de l'application."));
+                       QStringLiteral("Cette base a \u00e9t\u00e9 cr\u00e9\u00e9e par une version plus recente de l'application."));
         return false;
     }
 
@@ -283,7 +283,7 @@ QSqlQuery DatabaseManager::requete() const { return QSqlQuery(m_db); }
 bool DatabaseManager::preparer(QSqlQuery &q, const QString &sql) const
 {
     if (!q.prepare(sql)) {
-        signalerErreur(QStringLiteral("Preparation de la requete"), q.lastError().text());
+        signalerErreur(QStringLiteral("Pr\u00e9paration de la requ\u00eate"), q.lastError().text());
         return false;
     }
     return true;
@@ -292,7 +292,7 @@ bool DatabaseManager::preparer(QSqlQuery &q, const QString &sql) const
 bool DatabaseManager::executer(QSqlQuery &q) const
 {
     if (!q.exec()) {
-        signalerErreur(QStringLiteral("Execution de la requete"), q.lastError().text());
+        signalerErreur(QStringLiteral("Ex\u00e9cution de la requ\u00eate"), q.lastError().text());
         return false;
     }
     return true;
@@ -302,7 +302,7 @@ bool DatabaseManager::executerSimple(const QString &sql) const
 {
     QSqlQuery q = requete();
     if (!q.exec(sql)) {
-        signalerErreur(QStringLiteral("Execution de la requete"), q.lastError().text());
+        signalerErreur(QStringLiteral("Ex\u00e9cution de la requ\u00eate"), q.lastError().text());
         return false;
     }
     return true;
@@ -311,11 +311,11 @@ bool DatabaseManager::executerSimple(const QString &sql) const
 QString DatabaseManager::traduireErreurSql(const QString &detail)
 {
     if (detail.contains(QStringLiteral("UNIQUE constraint")))
-        return QStringLiteral("Un element portant ce nom existe deja.");
+        return QStringLiteral("Un \u00e9l\u00e9ment portant ce nom existe d\u00e9j\u00e0.");
     if (detail.contains(QStringLiteral("CHECK constraint")))
-        return QStringLiteral("Valeur refusee par la base (montant, type ou frequence invalide).");
+        return QStringLiteral("Valeur refus\u00e9e par la base (montant, type ou fr\u00e9quence invalide).");
     if (detail.contains(QStringLiteral("FOREIGN KEY constraint")))
-        return QStringLiteral("Reference invalide : compte ou categorie inexistant.");
+        return QStringLiteral("R\u00e9f\u00e9rence invalide : compte ou cat\u00e9gorie inexistant.");
     return detail;
 }
 
@@ -433,7 +433,7 @@ void DatabaseManager::annulerTransaction()
 int DatabaseManager::ajouterCompte(const Compte &c)
 {
     if (c.nom.trimmed().isEmpty()) {
-        signalerErreur(QStringLiteral("Compte"), QStringLiteral("Le nom du compte ne peut pas etre vide."));
+        signalerErreur(QStringLiteral("Compte"), QStringLiteral("Le nom du compte ne peut pas \u00eatre vide."));
         return -1;
     }
     QSqlQuery q = requete();
@@ -451,7 +451,7 @@ int DatabaseManager::ajouterCompte(const Compte &c)
 bool DatabaseManager::modifierCompte(const Compte &c)
 {
     if (c.nom.trimmed().isEmpty()) {
-        signalerErreur(QStringLiteral("Compte"), QStringLiteral("Le nom du compte ne peut pas etre vide."));
+        signalerErreur(QStringLiteral("Compte"), QStringLiteral("Le nom du compte ne peut pas \u00eatre vide."));
         return false;
     }
     QSqlQuery q = requete();
@@ -623,11 +623,11 @@ qint64 DatabaseManager::patrimoineTotal() const
 int DatabaseManager::ajouterCategorie(const Categorie &c)
 {
     if (c.nom.trimmed().isEmpty()) {
-        signalerErreur(QStringLiteral("Categorie"), QStringLiteral("Le nom de la categorie ne peut pas etre vide."));
+        signalerErreur(QStringLiteral("Cat\u00e9gorie"), QStringLiteral("Le nom de la cat\u00e9gorie ne peut pas \u00eatre vide."));
         return -1;
     }
     if (c.plafondMensuel < 0) {
-        signalerErreur(QStringLiteral("Categorie"), QStringLiteral("Le plafond ne peut pas etre negatif."));
+        signalerErreur(QStringLiteral("Cat\u00e9gorie"), QStringLiteral("Le plafond ne peut pas \u00eatre n\u00e9gatif."));
         return -1;
     }
     QSqlQuery q = requete();
@@ -644,7 +644,7 @@ int DatabaseManager::ajouterCategorie(const Categorie &c)
 bool DatabaseManager::modifierCategorie(const Categorie &c)
 {
     if (c.nom.trimmed().isEmpty() || c.plafondMensuel < 0) {
-        signalerErreur(QStringLiteral("Categorie"), QStringLiteral("Nom vide ou plafond negatif."));
+        signalerErreur(QStringLiteral("Cat\u00e9gorie"), QStringLiteral("Nom vide ou plafond n\u00e9gatif."));
         return false;
     }
     QSqlQuery q = requete();
@@ -658,7 +658,7 @@ bool DatabaseManager::modifierCategorie(const Categorie &c)
     q.bindValue(QStringLiteral(":id"), c.id);
     if (!executer(q)) return false;
     if (q.numRowsAffected() == 0) {
-        signalerErreur(QStringLiteral("Categorie"), QStringLiteral("Categorie introuvable."));
+        signalerErreur(QStringLiteral("Cat\u00e9gorie"), QStringLiteral("Cat\u00e9gorie introuvable."));
         return false;
     }
     return true;
@@ -671,7 +671,7 @@ bool DatabaseManager::supprimerCategorie(int id)
     q.bindValue(QStringLiteral(":id"), id);
     if (!executer(q)) return false;
     if (q.numRowsAffected() == 0) {
-        signalerErreur(QStringLiteral("Categorie"), QStringLiteral("Categorie introuvable."));
+        signalerErreur(QStringLiteral("Cat\u00e9gorie"), QStringLiteral("Cat\u00e9gorie introuvable."));
         return false;
     }
     return true;                                       // ON DELETE SET NULL sur les transactions
@@ -910,8 +910,8 @@ static bool recurrenceValide(const TransactionRecurrente &r)
 int DatabaseManager::ajouterRecurrence(const TransactionRecurrente &r)
 {
     if (!recurrenceValide(r)) {
-        signalerErreur(QStringLiteral("Recurrence"),
-                       QStringLiteral("Libelle, compte, montant (> 0), type, frequence et echeance sont obligatoires."));
+        signalerErreur(QStringLiteral("R\u00e9currence"),
+                       QStringLiteral("Libell\u00e9, compte, montant (> 0), type, fr\u00e9quence et \u00e9ch\u00e9ance sont obligatoires."));
         return -1;
     }
     QSqlQuery q = requete();
@@ -935,8 +935,8 @@ int DatabaseManager::ajouterRecurrence(const TransactionRecurrente &r)
 bool DatabaseManager::modifierRecurrence(const TransactionRecurrente &r)
 {
     if (!recurrenceValide(r)) {
-        signalerErreur(QStringLiteral("Recurrence"),
-                       QStringLiteral("Libelle, compte, montant (> 0), type, frequence et echeance sont obligatoires."));
+        signalerErreur(QStringLiteral("R\u00e9currence"),
+                       QStringLiteral("Libell\u00e9, compte, montant (> 0), type, fr\u00e9quence et \u00e9ch\u00e9ance sont obligatoires."));
         return false;
     }
     QSqlQuery q = requete();
@@ -956,7 +956,7 @@ bool DatabaseManager::modifierRecurrence(const TransactionRecurrente &r)
     q.bindValue(QStringLiteral(":id"), r.id);
     if (!executer(q)) return false;
     if (q.numRowsAffected() == 0) {
-        signalerErreur(QStringLiteral("Recurrence"), QStringLiteral("Recurrence introuvable."));
+        signalerErreur(QStringLiteral("R\u00e9currence"), QStringLiteral("R\u00e9currence introuvable."));
         return false;
     }
     return true;
@@ -969,7 +969,7 @@ bool DatabaseManager::supprimerRecurrence(int id)
     q.bindValue(QStringLiteral(":id"), id);
     if (!executer(q)) return false;
     if (q.numRowsAffected() == 0) {
-        signalerErreur(QStringLiteral("Recurrence"), QStringLiteral("Recurrence introuvable."));
+        signalerErreur(QStringLiteral("R\u00e9currence"), QStringLiteral("R\u00e9currence introuvable."));
         return false;
     }
     return true;                                       // les transactions deja generees sont conservees
@@ -982,7 +982,7 @@ QList<TransactionRecurrente> DatabaseManager::listerRecurrences() const
     if (!q.exec(QStringLiteral(
             "SELECT id, libelle, compte_id, COALESCE(categorie_id, 0), type_op, montant, frequence, "
             "prochaine_echeance, active FROM transactions_recurrentes ORDER BY prochaine_echeance, id"))) {
-        signalerErreur(QStringLiteral("Recurrences"), q.lastError().text());
+        signalerErreur(QStringLiteral("R\u00e9currences"), q.lastError().text());
         return res;
     }
     while (q.next()) res << recurrenceDepuis(q);
@@ -1019,7 +1019,7 @@ int DatabaseManager::genererEcheancesDues(const QDate &aujourdhui)
             ++k;
             d = occurrence(r.prochaineEcheance, r.frequence, k);
             if (!d.isValid() || k > 5000) {               // garde-fou anti boucle infinie
-                signalerErreur(QStringLiteral("Recurrence"), QStringLiteral("Frequence invalide ou trop de rattrapages."));
+                signalerErreur(QStringLiteral("R\u00e9currence"), QStringLiteral("Fr\u00e9quence invalide ou trop de rattrapages."));
                 return -1;
             }
         }
@@ -1182,7 +1182,7 @@ bool DatabaseManager::reinitialiserDonnees()
 bool DatabaseManager::sauvegarderVers(const QString &destination)
 {
     if (!estOuverte() || m_chemin == kMemoire) {
-        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Aucune base sur disque a sauvegarder."));
+        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Aucune base sur disque \u00e0 sauvegarder."));
         return false;
     }
     if (m_profondeurTx > 0) {
@@ -1194,11 +1194,11 @@ bool DatabaseManager::sauvegarderVers(const QString &destination)
         return false;
     }
     if (QFile::exists(destination) && !QFile::remove(destination)) {
-        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Impossible d'ecraser le fichier de destination."));
+        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("Impossible d'\u00e9craser le fichier de destination."));
         return false;
     }
     if (!QFile::copy(m_chemin, destination)) {
-        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("La copie du fichier a echoue."));
+        signalerErreur(QStringLiteral("Sauvegarde"), QStringLiteral("La copie du fichier a \u00e9chou\u00e9."));
         return false;
     }
     return true;
@@ -1226,7 +1226,7 @@ bool DatabaseManager::restaurerDepuis(const QString &source)
     if (!QFile::copy(source, cible)) {
         QFile::copy(filet, cible);
         initialiserBase(cible);
-        signalerErreur(QStringLiteral("Restauration"), QStringLiteral("La copie a echoue ; base d'origine reouverte."));
+        signalerErreur(QStringLiteral("Restauration"), QStringLiteral("La copie a \u00e9chou\u00e9 ; base d'origine rouverte."));
         return false;
     }
     if (!initialiserBase(cible)) {

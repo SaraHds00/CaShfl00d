@@ -3,11 +3,11 @@
 Module de persistance (SQLite via `QSqlDatabase`). **Personne d'autre n'écrit de SQL** : le backend
 appelle `DatabaseManager`, le frontend appelle le backend.
 
-- Statut : compile sans warning (Qt 6.4.2, GCC), **20 tests unitaires passent** (`tst_databasemanager`).
+- Statut : compile sans warning (Qt 5.15 en C++11 et Qt 6.4, GCC), **21 tests unitaires passent** (`tst_databasemanager`).
 - Schéma complet : [`schema.sql`](schema.sql)
 
 ## Intégration (2 minutes)
-1. Copier `models.h`, `databasemanager.h`, `databasemanager.cpp` dans le projet (ex. `src/db/`).
+1. Copier `dbmodels.h`, `databasemanager.h`, `databasemanager.cpp` dans le projet (ex. `src/db/`).
 2. **qmake** : `include(cashfl00d_db.pri)` ou `QT += sql`. **CMake** : composant `Sql` + ajouter les 3 fichiers.
 3. Dans `main()`, avant tout :
 ```cpp
